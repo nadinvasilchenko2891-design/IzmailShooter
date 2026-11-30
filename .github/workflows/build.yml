@@ -1,0 +1,73 @@
+name: Сборка APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовка Godot и ключа подписи
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/ ~/.config/
+          cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/ || true
+          cp -r /root/.config/godot ~/.config/ || true
+          if [ ! -f /root/debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+              -keystore /root/debug.keystore -storepass android \
+              -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+          ls ~/.local/share/godot/export_templates/
+
+      - name: Импорт проекта
+        run: godot --headless --import 2>&1 | tail -n 30 || true
+
+      - name: Проверка кода (меню, кейсы и все 5 боёв)
+        run: |
+          godot --headless --quit-after 300 2>&1 | tee check.log
+          godot --headless --quit-after 300 -- --smoke-shop 2>&1 | tee -a check.log
+          for i in 0 1 2 3 4; do
+            godot --headless --quit-after 900 -- --smoke-battle=$i 2>&1 | tee -a check.log
+          done
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Invalid call|Invalid access|Invalid get|Invalid set" check.log; then
+            echo "::error::В коде игры есть ошибки — смотри лог выше"
+            exit 1
+          fi
+
+      - name: Сборка APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          godot --headless --export-debug "Android" build/IzmailShooter.apk 2>&1 | tail -n 60
+          ls -la build
+          test -f build/IzmailShooter.apk
+
+      - name: Сохранить APK как артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: IzmailShooter-apk
+          path: build/IzmailShooter.apk
+
+      - name: Опубликовать в Releases (удобно скачать с телефона)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Сборка ${{ github.run_number }}
+          body: APK для установки на Android. Скачайте IzmailShooter.apk и откройте на телефоне.
+          files: build/IzmailShooter.apk
+          prerelease: true

@@ -1,23 +1,64 @@
 extends Node
 ## Корневой узел: переключает экраны (меню, магазин, бой).
+##
+## Служебные параметры запуска (для автопроверки и скриншотов на GitHub):
+##   -- --smoke-battle=N   сразу открыть бой N
+##   -- --smoke-shop       сразу открыть кейсы
+##   -- --open-case=ID     в кейсах сразу открыть кейс ID
+##   -- --autofire         герой сам стреляет по врагам
+##   -- --demo             дать монеты и кристаллы для показа
+##   -- --shot=PATH --delay=SEC   сделать скриншот через SEC секунд и выйти
 
 const MenuScreen := preload("res://scripts/menu.gd")
 const ShopScreen := preload("res://scripts/shop.gd")
 const BattleScreen := preload("res://scripts/battle.gd")
 
 var current: Node = null
+var autofire := false
+var auto_open_case := ""
 
 
 func _ready() -> void:
-	# Для автопроверки на GitHub: godot --headless -- --smoke-battle=N сразу запускает бой N
-	for arg in OS.get_cmdline_user_args():
-		if String(arg).begins_with("--smoke-battle="):
-			show_battle(int(String(arg).get_slice("=", 1)))
-			return
-		if arg == "--smoke-shop":
-			show_shop()
-			return
-	show_menu()
+	var battle_index := -1
+	var open_shop := false
+	var shot_path := ""
+	var delay := 3.0
+	for a in OS.get_cmdline_user_args():
+		var arg := String(a)
+		if arg.begins_with("--smoke-battle="):
+			battle_index = int(arg.get_slice("=", 1))
+		elif arg == "--smoke-shop":
+			open_shop = true
+		elif arg.begins_with("--open-case="):
+			auto_open_case = arg.get_slice("=", 1)
+		elif arg == "--autofire":
+			autofire = true
+		elif arg == "--demo":
+			Game.add_coins(400)
+			Game.add_crystals(30)
+		elif arg.begins_with("--shot="):
+			shot_path = arg.get_slice("=", 1)
+		elif arg.begins_with("--delay="):
+			delay = float(arg.get_slice("=", 1))
+
+	if battle_index >= 0:
+		show_battle(battle_index)
+	elif open_shop:
+		show_shop()
+	else:
+		show_menu()
+
+	if shot_path != "":
+		_take_shot(shot_path, delay)
+
+
+func _take_shot(path: String, delay: float) -> void:
+	await get_tree().create_timer(delay, true).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	print("Скриншот сохранён: ", path)
+	get_tree().quit()
 
 
 func _switch(node: Node) -> void:
@@ -37,6 +78,7 @@ func show_menu() -> void:
 func show_shop() -> void:
 	var s = ShopScreen.new()
 	s.main = self
+	s.auto_open = auto_open_case
 	_switch(s)
 
 
@@ -44,4 +86,5 @@ func show_battle(mission_index: int) -> void:
 	var b = BattleScreen.new()
 	b.main = self
 	b.mission_index = mission_index
+	b.autofire = autofire
 	_switch(b)

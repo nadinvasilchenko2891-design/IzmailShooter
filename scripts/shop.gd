@@ -6,6 +6,7 @@ const D := preload("res://scripts/data.gd")
 const Preview := preload("res://scripts/preview.gd")
 
 var main
+var auto_open := ""
 var busy := false
 var currency_label: Label
 var result_label: Label
@@ -90,6 +91,8 @@ func _ready() -> void:
 	scroll.add_child(inv_list)
 
 	_refresh()
+	if auto_open != "" and D.CASES.has(auto_open):
+		_open(auto_open)
 
 
 func _case_card(cid: String) -> Control:

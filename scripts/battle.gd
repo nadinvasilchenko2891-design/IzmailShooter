@@ -19,6 +19,7 @@ const LAYER_ENEMY := 4
 const LAYER_WATER := 8
 
 var main
+var autofire := false
 var mission_index := 0
 var mission: Dictionary = {}
 var theme := ""
@@ -263,6 +264,7 @@ func _spawn_player() -> void:
 	player.battle = self
 	player.hero_id = Game.selected_hero()
 	player.position = PLAYER_SPAWN
+	player.fire_held = autofire
 	world.add_child(player)
 	var cam := Camera2D.new()
 	cam.limit_left = 0

@@ -1,0 +1,37 @@
+name: Скриншоты игры
+
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Виртуальный экран
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 > /dev/null
+
+      - name: Импорт проекта
+        run: godot --headless --import 2>&1 | tail -n 20 || true
+
+      - name: Снимки экрана
+        run: |
+          mkdir -p shots
+          run() { xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 -- "$@" 2>&1 | tail -n 5; }
+          run --demo --shot=$PWD/shots/1_menu.png --delay=2
+          run --smoke-shop --open-case=elite --shot=$PWD/shots/2_cases.png --delay=4
+          run --smoke-battle=0 --autofire --shot=$PWD/shots/3_naberezhnaya.png --delay=6
+          run --smoke-battle=2 --autofire --shot=$PWD/shots/4_suvorova.png --delay=7
+          run --smoke-battle=3 --autofire --shot=$PWD/shots/5_port.png --delay=7
+          run --smoke-battle=4 --autofire --shot=$PWD/shots/6_krepost.png --delay=7
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/

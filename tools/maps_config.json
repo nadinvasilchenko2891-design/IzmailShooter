@@ -1,0 +1,16 @@
+{
+  "_info": "Места уровней. lat/lon — центр карты; если не заданы, ищется по query (Nominatim). spawn_m — точка старта героя в метрах от центра (x — на восток, y — на север). ships — корабли, которых нет в данных карты.",
+  "maps": [
+    {"id": "embankment", "query": ["Морський вокзал, Ізмаїл", "Izmail river station", "Ізмаїл набережна"], "ground": "urban"},
+    {"id": "market", "query": ["Центральний ринок, Ізмаїл", "Центральный рынок Измаил", "Izmail central market"], "ground": "urban"},
+    {"id": "suvorov", "query": ["проспект Суворова, Ізмаїл", "Suvorova Avenue, Izmail"], "ground": "urban"},
+    {"id": "port", "query": ["Ізмаїльський морський торговельний порт", "Izmail Sea Port", "Ізмаїл порт"], "ground": "urban"},
+    {"id": "fortress", "query": ["Ізмаїльська фортеця", "Izmail Fortress", "Измаильская крепость"], "ground": "grass"},
+    {"id": "kyiv", "lat": 50.4501, "lon": 30.5236, "query": ["Майдан Незалежності, Київ"], "ground": "urban"},
+    {"id": "lviv", "lat": 49.8418, "lon": 24.0318, "query": ["Площа Ринок, Львів"], "ground": "urban"},
+    {"id": "odesa", "lat": 46.4890, "lon": 30.7425, "query": ["Потьомкінські сходи, Одеса"], "ground": "urban"},
+    {"id": "kharkiv", "query": ["Площа Свободи, Харків", "Freedom Square, Kharkiv"], "ground": "urban"},
+    {"id": "kamianets", "query": ["Кам'янець-Подільська фортеця", "Kamianets-Podilskyi Castle"], "ground": "grass"},
+    {"id": "bukovel", "query": ["Буковель", "Bukovel"], "ground": "snow"}
+  ]
+}

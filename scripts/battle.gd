@@ -544,7 +544,7 @@ func _draw() -> void:
 			var piste := PackedVector2Array([Vector2(300, 1600), Vector2(700, 1600), Vector2(2000, 300), Vector2(1700, 300)])
 			draw_colored_polygon(piste, Color(0.97, 0.98, 1.0))
 			var sx2 := 0.0
-			while sx2 < MAP_SIZE.x:
+			while sx2 < MAP_SIZE.x - 160.0:
 				draw_line(Vector2(sx2, 0), Vector2(sx2 + 160, MAP_SIZE.y), Color(0.85, 0.88, 0.93), 2.0)
 				sx2 += 140.0
 			draw_string(font, Vector2(150, 160), "БУКОВЕЛЬ", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(0.3, 0.4, 0.55, 0.45))

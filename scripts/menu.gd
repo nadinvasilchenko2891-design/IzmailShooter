@@ -54,7 +54,7 @@ func _ready() -> void:
 	info.custom_minimum_size = Vector2(636, 0)
 	left.add_child(info)
 
-	var shop_btn := UI.button("КЕЙСЫ И СКИНЫ", 28, Vector2(0, 76), Color(0.5, 0.28, 0.72))
+	var shop_btn := UI.button("КЕЙСЫ: ОРУЖИЕ, БРОНЯ, СКИНЫ", 28, Vector2(0, 76), Color(0.5, 0.28, 0.72))
 	shop_btn.pressed.connect(_on_shop)
 	left.add_child(shop_btn)
 

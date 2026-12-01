@@ -32,7 +32,7 @@ func _ready() -> void:
 	back.pressed.connect(_on_back)
 	buttons.append(back)
 	top.add_child(back)
-	var title := UI.label("Кейсы и скины", 34, Color(1.0, 0.8, 0.25))
+	var title := UI.label("Кейсы и предметы", 34, Color(1.0, 0.8, 0.25))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	currency_label = UI.label("", 24, Color(1.0, 0.9, 0.5))
@@ -60,7 +60,7 @@ func _ready() -> void:
 	var res_box := VBoxContainer.new()
 	res_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	res_panel.add_child(res_box)
-	result_label = UI.label("Открой кейс, чтобы получить скин", 28)
+	result_label = UI.label("Открой кейс: скины, оружие и броня", 28)
 	result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	res_box.add_child(result_label)
 	result_sub = UI.label("", 18, Color(0.8, 0.8, 0.8))
@@ -77,7 +77,7 @@ func _ready() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	body.add_child(right)
-	right.add_child(UI.label("Мои скины", 26))
+	right.add_child(UI.label("Мои предметы", 26))
 	hint_label = UI.label("", 15, Color(0.65, 0.67, 0.7))
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(hint_label)
@@ -217,7 +217,7 @@ func _open(cid: String) -> void:
 		_show_item(String(ids.pick_random()), "Открываем...")
 		await get_tree().create_timer(0.04 + i * 0.009).timeout
 	var item_id: String = res["item"]
-	var sub := "Новый скин! Надень его в списке справа."
+	var sub := "Новый предмет! Надень его в списке справа."
 	if res["duplicate"]:
 		sub = "Повтор — превращён в %d монет." % int(res["refund"])
 	_show_item(item_id, "%s • %s" % [D.RARITY_NAMES[D.ITEMS[item_id]["rarity"]], sub])

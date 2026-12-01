@@ -1458,11 +1458,12 @@ func spawn_tank(near: Vector2, facing: Vector2) -> bool:
 		tank = null  # горящий остов остаётся на месте как укрытие
 	if tank != null:
 		return false
-	var dirs := [facing, facing.rotated(0.8), facing.rotated(-0.8), facing.rotated(1.6), facing.rotated(-1.6), -facing]
-	for dist in [110.0, 160.0, 220.0]:
-		for dv in dirs:
-			var dir: Vector2 = dv
-			var p: Vector2 = near + dir.normalized() * dist
+	var base := facing.angle()
+	for dist in [100.0, 140.0, 190.0, 250.0, 320.0, 400.0, 500.0]:
+		for k in 16:
+			var step := int(k / 2.0 + 0.5) * (1 if k % 2 == 0 else -1)
+			var dir := Vector2.from_angle(base + step * TAU / 16.0)
+			var p: Vector2 = near + dir * dist
 			if _tank_fits(p):
 				var t = TankScript.new()
 				t.battle = self
@@ -1478,11 +1479,20 @@ func spawn_tank(near: Vector2, facing: Vector2) -> bool:
 
 
 func _tank_fits(p: Vector2) -> bool:
-	for off in [Vector2.ZERO, Vector2(45, 0), Vector2(-45, 0), Vector2(0, 30), Vector2(0, -30), Vector2(45, 30), Vector2(-45, -30), Vector2(45, -30), Vector2(-45, 30)]:
+	for off in [Vector2.ZERO, Vector2(40, 0), Vector2(-40, 0), Vector2(0, 22), Vector2(0, -22), Vector2(40, 22), Vector2(-40, -22), Vector2(40, -22), Vector2(-40, 22)]:
 		var o: Vector2 = off
-		if not is_point_free(p + o, 8.0):
+		if not is_point_free(p + o, 4.0):
 			return false
-	return true
+	if real_map:
+		return true
+	# на нарисованных картах дополнительно проверяем физикой
+	var q := PhysicsShapeQueryParameters2D.new()
+	var rs := RectangleShape2D.new()
+	rs.size = Vector2(112, 66)
+	q.shape = rs
+	q.transform = Transform2D(0.0, p)
+	q.collision_mask = LAYER_WALL | LAYER_WATER
+	return get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func tank_destroyed(t) -> void:

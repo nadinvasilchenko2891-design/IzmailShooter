@@ -118,7 +118,7 @@ func _physics_process(delta: float) -> void:
 func _shoot(dir: Vector2) -> void:
 	for i in pellets:
 		var shot_dir := dir.rotated(randf_range(-spread, spread))
-		battle.spawn_bullet(global_position + shot_dir * (radius * 2.8), shot_dir * bullet_speed, damage, false, attack_range * 1.3, Color(1.0, 0.5, 0.3))
+		battle.spawn_bullet(global_position, global_position + shot_dir * (radius * 2.8), shot_dir * bullet_speed, damage, false, attack_range * 1.3, Color(1.0, 0.5, 0.3))
 
 
 func take_damage(amount: float) -> void:

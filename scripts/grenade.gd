@@ -1,13 +1,13 @@
 extends Node2D
 ## Граната Вити: летит к цели и взрывается.
 
-const FLY_TIME := 0.55
 const BOOM_TIME := 0.4
 const RADIUS := 150.0
 const DAMAGE := 90.0
 
 var battle
 var target := Vector2.ZERO
+var fly_time := 0.55
 var start := Vector2.ZERO
 var t := 0.0
 var exploded := false
@@ -21,7 +21,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not exploded:
 		t += delta
-		var k := minf(t / FLY_TIME, 1.0)
+		var k := minf(t / fly_time, 1.0)
 		position = start.lerp(target, k)
 		if k >= 1.0:
 			exploded = true
@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if not exploded:
-		var h := sin(minf(t / FLY_TIME, 1.0) * PI) * 40.0
+		var h := sin(minf(t / fly_time, 1.0) * PI) * 40.0
 		draw_circle(Vector2.ZERO, 8.0, Color(0, 0, 0, 0.3))
 		draw_circle(Vector2(0, -h), 9.0, Color(0.25, 0.35, 0.2))
 	else:

@@ -41,6 +41,10 @@ jobs:
           for i in 0 1 2 3 4; do
             godot --headless --quit-after 900 -- --smoke-battle=$i 2>&1 | tee -a check.log
           done
+          for h in sasha artem vitya; do
+            godot --headless --quit-after 900 -- --smoke-battle=4 --hero=$h --autofire --super-at=6 2>&1 | tee -a check.log
+          done
+          godot --headless --quit-after 300 -- --demo --smoke-shop --open-case=legend 2>&1 | tee -a check.log
           if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Invalid call|Invalid access|Invalid get|Invalid set" check.log; then
             echo "::error::В коде игры есть ошибки — смотри лог выше"
             exit 1

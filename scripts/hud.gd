@@ -16,6 +16,7 @@ var right_origin := Vector2.ZERO
 var right_pos := Vector2.ZERO
 
 var ability_btn: Button
+var super_btn: Button
 var pause_btn: Button
 var wave_label: Label
 var coins_label: Label
@@ -49,6 +50,10 @@ func _ready() -> void:
 	ability_btn.pressed.connect(_on_ability)
 	add_child(ability_btn)
 
+	super_btn = UI.button("СУПЕР", 22, Vector2(160, 96), Color(0.75, 0.55, 0.1))
+	super_btn.pressed.connect(_on_super)
+	add_child(super_btn)
+
 	resized.connect(_layout)
 	_layout()
 
@@ -65,6 +70,7 @@ func _layout() -> void:
 	msg_label.size = Vector2(s.x, 70)
 	pause_btn.position = Vector2(s.x - 104.0, 16.0)
 	ability_btn.position = Vector2(s.x - 440.0, s.y - 180.0)
+	super_btn.position = Vector2(s.x - 440.0, s.y - 300.0)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +81,14 @@ func _process(delta: float) -> void:
 	var ab_name: String = D.HEROES[p.hero_id]["ability"]
 	ability_btn.text = ab_name if cd <= 0.0 else "%s\n%.1f" % [ab_name, cd]
 	ability_btn.disabled = cd > 0.0
+	var sup_name: String = D.HEROES[p.hero_id]["super"]
+	var charge: float = p.super_charge
+	if p.super_ready():
+		super_btn.text = "СУПЕР!\n" + sup_name
+		super_btn.disabled = false
+	else:
+		super_btn.text = "%s\n%d%%" % [sup_name, int(charge * 100.0)]
+		super_btn.disabled = true
 	var waves_arr: Array = battle.mission["waves"]
 	var total_waves: int = waves_arr.size()
 	wave_label.text = "Волна %d/%d    Врагов: %d" % [maxi(int(battle.wave), 1), total_waves, maxi(int(battle.enemies_alive), 0)]
@@ -96,7 +110,7 @@ func show_message(text: String, duration: float) -> void:
 func _over_button(pos: Vector2) -> bool:
 	if overlay != null:
 		return true
-	for b in [ability_btn, pause_btn]:
+	for b in [ability_btn, super_btn, pause_btn]:
 		var btn: Button = b
 		if btn.visible and btn.get_global_rect().grow(10.0).has_point(pos):
 			return true
@@ -195,6 +209,10 @@ func _on_ability() -> void:
 	battle.player.use_ability()
 
 
+func _on_super() -> void:
+	battle.player.use_super()
+
+
 func _on_pause() -> void:
 	if overlay != null:
 		return
@@ -241,6 +259,7 @@ func show_result(win: bool, title: String, body: String, has_next: bool) -> void
 	if overlay != null:
 		overlay.queue_free()
 	ability_btn.visible = false
+	super_btn.visible = false
 	pause_btn.visible = false
 	var parts: Array = UI.modal(self, 560)
 	overlay = parts[0]

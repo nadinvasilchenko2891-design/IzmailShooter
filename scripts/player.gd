@@ -4,6 +4,8 @@ extends CharacterBody2D
 const D := preload("res://scripts/data.gd")
 const Soldier := preload("res://scripts/soldier.gd")
 const SCALE := 1.45
+const JUMP_TIME := 0.7
+const JUMP_DIST := 520.0
 
 var battle
 var hero_id := "sasha"
@@ -31,6 +33,11 @@ var since_hit := 10.0
 var dead := false
 var walk := 0.0
 var style: Dictionary = {}
+
+var super_charge := 0.0  # 0..1, копится за убитых врагов
+var jump_t := 0.0  # > 0, пока Артём в суперпрыжке
+var jump_from := Vector2.ZERO
+var jump_to := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -62,6 +69,11 @@ func _physics_process(delta: float) -> void:
 	since_hit += delta
 	if since_hit > 3.0 and hp < max_hp:
 		hp = minf(max_hp, hp + 6.0 * delta)
+
+	if jump_t > 0.0:
+		_process_jump(delta)
+		queue_redraw()
+		return
 
 	var mv := move_input
 	var kb := Vector2(
@@ -97,6 +109,8 @@ func _physics_process(delta: float) -> void:
 		_shoot()
 	if Input.is_key_pressed(KEY_E):
 		use_ability()
+	if Input.is_key_pressed(KEY_Q):
+		use_super()
 	queue_redraw()
 
 
@@ -106,7 +120,7 @@ func _shoot() -> void:
 	for i in int(weapon["pellets"]):
 		var ang := aim_dir.angle() + randf_range(-spread, spread)
 		var dir := Vector2.from_angle(ang)
-		battle.spawn_bullet(global_position + dir * 55.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), Color(1.0, 0.9, 0.35))
+		battle.spawn_bullet(global_position, global_position + dir * 55.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), Color(1.0, 0.9, 0.35))
 
 
 func use_ability() -> void:
@@ -122,6 +136,63 @@ func use_ability() -> void:
 			battle.start_slow(4.0)
 		"vitya":
 			battle.throw_grenade(global_position, aim_dir)
+
+
+func add_super(amount: float) -> void:
+	super_charge = minf(1.0, super_charge + amount)
+
+
+func super_ready() -> bool:
+	return super_charge >= 1.0 and not dead and jump_t <= 0.0
+
+
+## Суперспособность: Саша — круговой удар, Артём — суперпрыжок, Витя — град гранат
+func use_super() -> void:
+	if not super_ready():
+		return
+	super_charge = 0.0
+	match hero_id:
+		"sasha":
+			invuln = maxf(invuln, 0.8)
+			battle.circle_strike(global_position)
+		"artem":
+			_start_jump()
+		"vitya":
+			battle.grenade_barrage(global_position, aim_dir)
+
+
+func _start_jump() -> void:
+	var dir := aim_input.normalized() if aim_input.length() > 0.25 else aim_dir
+	if move_input.length() > 0.25 and aim_input.length() <= 0.25:
+		dir = move_input.normalized()
+	jump_from = global_position
+	# Ищем место приземления: от дальней точки назад, пока не найдём свободное
+	var target := jump_from
+	var dist := JUMP_DIST
+	while dist > 40.0:
+		var p := jump_from + dir * dist
+		if battle.is_point_free(p, radius + 6.0):
+			target = p
+			break
+		dist -= 30.0
+	jump_to = target
+	jump_t = JUMP_TIME
+	invuln = JUMP_TIME + 0.3
+	collision_layer = 0
+	collision_mask = 0
+	battle.hud.show_message("СУПЕРПРЫЖОК!", 1.2)
+
+
+func _process_jump(delta: float) -> void:
+	jump_t -= delta
+	var k := clampf(1.0 - jump_t / JUMP_TIME, 0.0, 1.0)
+	global_position = jump_from.lerp(jump_to, k)
+	if jump_t <= 0.0:
+		jump_t = 0.0
+		global_position = jump_to
+		collision_layer = 2
+		collision_mask = 1 | 4 | 8
+		battle.jump_landing(global_position)
 
 
 func take_damage(amount: float) -> void:
@@ -146,6 +217,14 @@ func _draw() -> void:
 	if invuln > 0.0:
 		draw_circle(Vector2.ZERO, radius + 14.0, Color(0.5, 0.85, 1.0, 0.18))
 		draw_arc(Vector2.ZERO, radius + 14.0, 0.0, TAU, 40, Color(0.5, 0.85, 1.0, 0.9), 4.0)
-	Soldier.draw(self, Vector2.ZERO, aim_dir.angle(), SCALE, walk, style, hurt_flash > 0.0)
+	var sc := SCALE
+	if jump_t > 0.0:
+		var k := clampf(1.0 - jump_t / JUMP_TIME, 0.0, 1.0)
+		sc = SCALE * (1.0 + 0.7 * sin(k * PI))
+		draw_circle(to_local(jump_to), 34.0, Color(1.0, 0.85, 0.3, 0.25))
+		draw_arc(to_local(jump_to), 34.0, 0.0, TAU, 32, Color(1.0, 0.85, 0.3, 0.8), 3.0)
+	if super_ready():
+		draw_arc(Vector2.ZERO, radius + 22.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.2, 0.7), 3.0)
+	Soldier.draw(self, Vector2.ZERO, aim_dir.angle(), sc, walk, style, hurt_flash > 0.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(-60, -radius - 18), String(hero["name"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color.WHITE)

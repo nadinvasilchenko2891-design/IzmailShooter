@@ -15,6 +15,8 @@ const HEROES := {
 		"vest": Color(0.25, 0.28, 0.2),
 		"weapon": {"name": "Автомат", "kind": "rifle", "damage": 14.0, "rate": 0.11, "bullet_speed": 950.0, "spread": 0.07, "pellets": 1, "range": 650.0},
 		"ability": "Рывок",
+		"super": "Круговой удар",
+		"super_desc": "Супер «Круговой удар»: волна бьёт всех врагов вокруг.",
 		"cooldown": 6.0,
 	},
 	"artem": {
@@ -27,6 +29,8 @@ const HEROES := {
 		"vest": Color(0.2, 0.24, 0.18),
 		"weapon": {"name": "Снайперская винтовка", "kind": "sniper", "damage": 75.0, "rate": 0.7, "bullet_speed": 1700.0, "spread": 0.0, "pellets": 1, "range": 1100.0},
 		"ability": "Фокус",
+		"super": "Суперпрыжок",
+		"super_desc": "Супер «Суперпрыжок»: прыжок через препятствия, удар при приземлении.",
 		"cooldown": 12.0,
 	},
 	"vitya": {
@@ -39,6 +43,8 @@ const HEROES := {
 		"vest": Color(0.36, 0.31, 0.22),
 		"weapon": {"name": "Дробовик", "kind": "shotgun", "damage": 12.0, "rate": 0.6, "bullet_speed": 850.0, "spread": 0.32, "pellets": 6, "range": 420.0},
 		"ability": "Граната",
+		"super": "Град гранат",
+		"super_desc": "Супер «Град гранат»: шесть гранат по ближайшим врагам.",
 		"cooldown": 7.0,
 	},
 }
@@ -128,7 +134,7 @@ const ITEMS := {
 	"w_gold": {"name": "Оружие: Золото Измаила", "type": "weapon", "rarity": "legendary", "color": Color(1.0, 0.82, 0.1)},
 }
 
-const CASE_ORDER := ["basic", "elite"]
+const CASE_ORDER := ["basic", "elite", "legend"]
 ## odds — шанс выпадения редкости. Внутри редкости все предметы равновероятны.
 const CASES := {
 	"basic": {
@@ -144,6 +150,13 @@ const CASES := {
 		"currency": "crystals",
 		"color": Color(0.45, 0.25, 0.7),
 		"odds": {"common": 0.0, "rare": 0.60, "epic": 0.30, "legendary": 0.10},
+	},
+	"legend": {
+		"name": "Легендарный кейс",
+		"price": 500,
+		"currency": "crystals",
+		"color": Color(0.8, 0.6, 0.1),
+		"odds": {"common": 0.0, "rare": 0.0, "epic": 0.55, "legendary": 0.45},
 	},
 }
 

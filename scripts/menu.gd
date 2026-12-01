@@ -43,7 +43,7 @@ func _ready() -> void:
 
 	var h: Dictionary = D.HEROES[selected]
 	var w: Dictionary = h["weapon"]
-	var info_text: String = "%s — %s\n%s\nЗдоровье: %d    Оружие: %s" % [h["name"], h["role"], h["desc"], int(h["hp"]), w["name"]]
+	var info_text: String = "%s — %s\n%s\n%s\nЗдоровье: %d    Оружие: %s" % [h["name"], h["role"], h["desc"], h["super_desc"], int(h["hp"]), w["name"]]
 	var info := UI.label(info_text, 19, Color(0.85, 0.87, 0.9))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(636, 0)

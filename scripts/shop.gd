@@ -49,7 +49,7 @@ func _ready() -> void:
 	left.custom_minimum_size = Vector2(600, 0)
 	body.add_child(left)
 	var cases := HBoxContainer.new()
-	cases.add_theme_constant_override("separation", 16)
+	cases.add_theme_constant_override("separation", 12)
 	left.add_child(cases)
 	for cid in D.CASE_ORDER:
 		cases.add_child(_case_card(String(cid)))
@@ -98,19 +98,20 @@ func _ready() -> void:
 func _case_card(cid: String) -> Control:
 	var c: Dictionary = D.CASES[cid]
 	var p := UI.panel(Color(0.16, 0.17, 0.22))
-	p.custom_minimum_size = Vector2(290, 0)
+	p.custom_minimum_size = Vector2(190, 0)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	p.add_child(vb)
 	var icon = Preview.new()
 	icon.mode = "case"
 	icon.body_color = c["color"]
-	icon.custom_minimum_size = Vector2(0, 110)
+	icon.custom_minimum_size = Vector2(0, 90)
 	vb.add_child(icon)
-	var n := UI.label(String(c["name"]), 26)
+	var n := UI.label(String(c["name"]), 21)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(n)
-	var price := UI.label("Цена: " + D.currency_name(String(c["currency"]), int(c["price"])), 19, Color(1.0, 0.9, 0.5))
+	var price := UI.label(D.currency_name(String(c["currency"]), int(c["price"])), 18, Color(1.0, 0.9, 0.5))
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(price)
 	var open_btn := UI.button("Открыть", 24, Vector2(0, 62), Color(0.22, 0.55, 0.32))

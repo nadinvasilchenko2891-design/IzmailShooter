@@ -6,6 +6,9 @@ extends Node
 ##   -- --smoke-shop       сразу открыть кейсы
 ##   -- --open-case=ID     в кейсах сразу открыть кейс ID
 ##   -- --autofire         герой сам стреляет по врагам
+##   -- --overview         показать всю карту
+##   -- --super-at=SEC     включить суперспособность через SEC секунд
+##   -- --hero=ID          выбрать героя
 ##   -- --demo             дать монеты и кристаллы для показа
 ##   -- --shot=PATH --delay=SEC   сделать скриншот через SEC секунд и выйти
 
@@ -16,6 +19,8 @@ const BattleScreen := preload("res://scripts/battle.gd")
 var current: Node = null
 var autofire := false
 var auto_open_case := ""
+var overview := false
+var super_at := -1.0
 
 
 func _ready() -> void:
@@ -33,9 +38,15 @@ func _ready() -> void:
 			auto_open_case = arg.get_slice("=", 1)
 		elif arg == "--autofire":
 			autofire = true
+		elif arg == "--overview":
+			overview = true
+		elif arg.begins_with("--super-at="):
+			super_at = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--hero="):
+			Game.select_hero(arg.get_slice("=", 1))
 		elif arg == "--demo":
 			Game.add_coins(400)
-			Game.add_crystals(30)
+			Game.add_crystals(600)
 		elif arg.begins_with("--shot="):
 			shot_path = arg.get_slice("=", 1)
 		elif arg.begins_with("--delay="):
@@ -87,4 +98,6 @@ func show_battle(mission_index: int) -> void:
 	b.main = self
 	b.mission_index = mission_index
 	b.autofire = autofire
+	b.overview = overview
+	b.super_at = super_at
 	_switch(b)

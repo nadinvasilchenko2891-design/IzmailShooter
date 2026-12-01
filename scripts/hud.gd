@@ -41,6 +41,15 @@ func _ready() -> void:
 	msg_label.add_theme_constant_override("outline_size", 8)
 	add_child(msg_label)
 
+	if battle.real_map:
+		var attr := UI.label("Карта: © участники OpenStreetMap", 13, Color(1, 1, 1, 0.55))
+		attr.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+		attr.add_theme_constant_override("outline_size", 4)
+		attr.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		attr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		attr.position.y -= 6
+		add_child(attr)
+
 	pause_btn = UI.button("II", 28, Vector2(84, 64))
 	pause_btn.pressed.connect(_on_pause)
 	add_child(pause_btn)

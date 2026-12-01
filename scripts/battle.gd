@@ -10,8 +10,9 @@ const GrenadeScript := preload("res://scripts/grenade.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const FxScript := preload("res://scripts/fx.gd")
 
-const MAP_SIZE := Vector2(2400, 1600)
-const PLAYER_SPAWN := Vector2(250, 800)
+const DEFAULT_MAP_SIZE := Vector2(2400, 1600)
+const DEFAULT_SPAWN := Vector2(250, 800)
+const PainterScript := preload("res://scripts/map_painter.gd")
 
 # Слои столкновений
 const LAYER_WALL := 1
@@ -28,6 +29,16 @@ var mission: Dictionary = {}
 var theme := ""
 
 var rng := RandomNumberGenerator.new()
+var map_size := DEFAULT_MAP_SIZE
+var player_spawn := DEFAULT_SPAWN
+var real_map := false  # карта из OpenStreetMap
+var map_data: Dictionary = {}
+var astar: AStarGrid2D = null
+var grid_rows: Array = []
+var grid_cell := 20.0
+var grid_cols := 0
+var grid_rows_n := 0
+var free_cells: Array = []
 var ground_color := Color(0.4, 0.42, 0.38)
 var obstacles: Array = []  # [{"rect": Rect2, "color": Color}]
 var water: Array = []  # [Rect2]
@@ -48,7 +59,8 @@ func _ready() -> void:
 	mission = D.MISSIONS[mission_index]
 	theme = String(mission["theme"])
 	rng.seed = hash(String(mission["id"]))
-	_build_map()
+	if not _try_load_real_map():
+		_build_map()
 	world = Node2D.new()
 	add_child(world)
 	_spawn_player()
@@ -62,8 +74,10 @@ func _ready() -> void:
 	get_tree().create_timer(2.0, false).timeout.connect(_start_next_wave)
 	if overview:
 		var cam := Camera2D.new()
-		cam.position = MAP_SIZE / 2.0
-		cam.zoom = Vector2(0.45, 0.45)
+		cam.position = map_size / 2.0
+		var vs := get_viewport_rect().size
+		var z := minf(vs.x / map_size.x, vs.y / map_size.y)
+		cam.zoom = Vector2(z, z)
 		add_child(cam)
 		cam.make_current()
 	if super_at > 0.0:
@@ -82,6 +96,331 @@ func _process(delta: float) -> void:
 			enemy_time_scale = 1.0
 
 
+# ---------- Реальная карта (OpenStreetMap) ----------
+
+func _try_load_real_map() -> bool:
+	var path := "res://maps/%s.json" % String(mission["id"])
+	if not FileAccess.file_exists(path):
+		return false
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return false
+	var parsed = JSON.parse_string(f.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	map_data = parsed
+	real_map = true
+	var sz: Array = map_data["size"]
+	map_size = Vector2(float(sz[0]), float(sz[1]))
+	var sp: Array = map_data["spawn"]
+	player_spawn = Vector2(float(sp[0]), float(sp[1]))
+	_build_grid()
+	_build_real_collisions()
+	_bake_real_map()
+	return true
+
+
+func _pts(flat_arr) -> PackedVector2Array:
+	var a: Array = flat_arr
+	var out := PackedVector2Array()
+	var i := 0
+	while i + 1 < a.size():
+		out.append(Vector2(float(a[i]), float(a[i + 1])))
+		i += 2
+	return out
+
+
+func _build_grid() -> void:
+	grid_cell = float(map_data["cell"])
+	grid_cols = int(map_data["cols"])
+	grid_rows_n = int(map_data["rows"])
+	grid_rows = map_data["grid"]
+	astar = AStarGrid2D.new()
+	astar.region = Rect2i(0, 0, grid_cols, grid_rows_n)
+	astar.cell_size = Vector2(grid_cell, grid_cell)
+	astar.offset = Vector2(grid_cell / 2.0, grid_cell / 2.0)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.update()
+	for r in grid_rows_n:
+		var row: String = grid_rows[r]
+		for c in grid_cols:
+			if row[c] == "0":
+				free_cells.append(Vector2i(c, r))
+			else:
+				astar.set_point_solid(Vector2i(c, r), true)
+
+
+func _grid_free(c: Vector2i) -> bool:
+	if c.x < 0 or c.y < 0 or c.x >= grid_cols or c.y >= grid_rows_n:
+		return false
+	var row: String = grid_rows[c.y]
+	return row[c.x] == "0"
+
+
+func _grid_free_at(p: Vector2) -> bool:
+	return _grid_free(Vector2i(int(p.x / grid_cell), int(p.y / grid_cell)))
+
+
+func _nearest_free(c: Vector2i) -> Vector2i:
+	if _grid_free(c):
+		return c
+	for rad in range(1, 8):
+		for dy in range(-rad, rad + 1):
+			for dx in range(-rad, rad + 1):
+				if absi(dx) != rad and absi(dy) != rad:
+					continue
+				var n := c + Vector2i(dx, dy)
+				if _grid_free(n):
+					return n
+	return Vector2i(-1, -1)
+
+
+## Путь по улицам (для врагов, которые не видят героя). Пусто, если карты-сетки нет.
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	if astar == null:
+		return PackedVector2Array()
+	var a := _nearest_free(Vector2i(int(from.x / grid_cell), int(from.y / grid_cell)))
+	var b := _nearest_free(Vector2i(int(to.x / grid_cell), int(to.y / grid_cell)))
+	if a.x < 0 or b.x < 0:
+		return PackedVector2Array()
+	return astar.get_point_path(a, b)
+
+
+func _add_poly_shape(body: StaticBody2D, pts: PackedVector2Array) -> void:
+	if pts.size() < 3 or Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	var cp := CollisionPolygon2D.new()
+	cp.polygon = pts
+	body.add_child(cp)
+
+
+func _add_shape(body: StaticBody2D, shape: Shape2D, pos: Vector2, rot: float = 0.0) -> void:
+	var cs := CollisionShape2D.new()
+	cs.shape = shape
+	cs.position = pos
+	cs.rotation = rot
+	body.add_child(cs)
+
+
+func _build_real_collisions() -> void:
+	var px: float = float(map_data["px_per_m"])
+	var walls_body := StaticBody2D.new()
+	walls_body.collision_layer = LAYER_WALL
+	walls_body.collision_mask = 0
+	add_child(walls_body)
+	var water_body := StaticBody2D.new()
+	water_body.collision_layer = LAYER_WATER
+	water_body.collision_mask = 0
+	add_child(water_body)
+	for b in map_data["buildings"]:
+		_add_poly_shape(walls_body, _pts(b["pts"]))
+	for wl in map_data["walls"]:
+		_add_poly_shape(walls_body, _pts(wl))
+	for sh in map_data["ships"]:
+		_add_poly_shape(walls_body, _pts(sh["pts"]))
+	for wp in map_data["water"]:
+		_add_poly_shape(water_body, _pts(wp))
+	var trunk := CircleShape2D.new()
+	trunk.radius = 0.9 * px
+	for t in map_data["trees"]:
+		_add_shape(walls_body, trunk, Vector2(float(t[0]), float(t[1])))
+	var mon := RectangleShape2D.new()
+	mon.size = Vector2(4.8 * px, 4.8 * px)
+	for m in map_data["monuments"]:
+		_add_shape(walls_body, mon, Vector2(float(m["p"][0]), float(m["p"][1])))
+	for fo in map_data["fountains"]:
+		var fc := CircleShape2D.new()
+		fc.radius = float(fo["r"])
+		_add_shape(walls_body, fc, Vector2(float(fo["p"][0]), float(fo["p"][1])))
+	var car := RectangleShape2D.new()
+	car.size = Vector2(4.6 * px, 1.9 * px)
+	for c in map_data["cars"]:
+		_add_shape(walls_body, car, Vector2(float(c["p"][0]), float(c["p"][1])), float(c["a"]))
+	var w := map_size.x
+	var h := map_size.y
+	_add_static(Rect2(-100, -100, w + 200, 100), LAYER_WALL)
+	_add_static(Rect2(-100, h, w + 200, 100), LAYER_WALL)
+	_add_static(Rect2(-100, 0, 100, h), LAYER_WALL)
+	_add_static(Rect2(w, 0, 100, h), LAYER_WALL)
+
+
+func _bb(pts: PackedVector2Array, grow: float = 0.0) -> Rect2:
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		r = r.expand(p)
+	return r.grow(grow)
+
+
+func _cmd_poly(cmds: Array, pts: PackedVector2Array, col: Color) -> void:
+	if pts.size() < 3 or Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	cmds.append({"t": "poly", "p": pts, "c": col, "bb": _bb(pts)})
+
+
+func _cmd_line(cmds: Array, pts: PackedVector2Array, col: Color, w: float, kind: String = "line") -> void:
+	if pts.size() < 2:
+		return
+	cmds.append({"t": kind, "p": pts, "c": col, "w": w, "bb": _bb(pts, w)})
+
+
+func _bake_real_map() -> void:
+	var px: float = float(map_data["px_per_m"])
+	var gname: String = map_data.get("ground", "urban")
+	var ground := Color(0.6, 0.59, 0.56)
+	if gname == "grass":
+		ground = Color(0.43, 0.55, 0.33)
+	elif gname == "snow":
+		ground = Color(0.92, 0.94, 0.97)
+	ground_color = ground
+	var cmds: Array = []
+	var green_cols := {"grass": Color(0.44, 0.6, 0.33), "forest": Color(0.3, 0.46, 0.26), "pitch": Color(0.38, 0.62, 0.34)}
+	if gname == "snow":
+		green_cols = {"grass": Color(0.88, 0.92, 0.95), "forest": Color(0.82, 0.87, 0.9), "pitch": Color(0.88, 0.92, 0.95)}
+	for g in map_data["green"]:
+		_cmd_poly(cmds, _pts(g["pts"]), green_cols.get(g["k"], green_cols["grass"]))
+	for sd in map_data["sand"]:
+		_cmd_poly(cmds, _pts(sd), Color(0.82, 0.76, 0.6))
+	var paved_cols := {"square": Color(0.74, 0.72, 0.67), "road": Color(0.44, 0.44, 0.46), "lot": Color(0.63, 0.62, 0.59)}
+	for pv in map_data["paved"]:
+		_cmd_poly(cmds, _pts(pv["pts"]), paved_cols.get(pv["k"], paved_cols["lot"]))
+	for ps in map_data.get("pistes", []):
+		_cmd_poly(cmds, _pts(ps), Color(0.98, 0.99, 1.0))
+	var wrng := RandomNumberGenerator.new()
+	wrng.seed = 7
+	for wp in map_data["water"]:
+		var pts := _pts(wp)
+		_cmd_poly(cmds, pts, Color(0.22, 0.42, 0.6))
+		if pts.size() >= 3:
+			var bb := _bb(pts)
+			var n := mini(int(bb.size.x * bb.size.y / 9000.0), 220)
+			for i in n:
+				var q := bb.position + Vector2(wrng.randf() * bb.size.x, wrng.randf() * bb.size.y)
+				if Geometry2D.is_point_in_polygon(q, pts):
+					_cmd_line(cmds, PackedVector2Array([q, q + Vector2(34, 0)]), Color(0.45, 0.65, 0.85, 0.55), 3.0)
+	for lp in map_data.get("land", []):
+		_cmd_poly(cmds, _pts(lp), ground)
+	# Пешеходные дорожки и лестницы
+	for r in map_data["roads"]:
+		if r["k"] == "car":
+			continue
+		var pts := _pts(r["pts"])
+		var w: float = float(r["w"])
+		_cmd_line(cmds, pts, Color(0.8, 0.77, 0.7), w)
+		if r["k"] == "steps":
+			_cmd_line(cmds, pts, Color(0.6, 0.57, 0.5), w * 0.8, "dash")
+	# Дороги: бордюр, асфальт, разметка
+	for r in map_data["roads"]:
+		if r["k"] == "car":
+			_cmd_line(cmds, _pts(r["pts"]), Color(0.74, 0.73, 0.7), float(r["w"]) + 0.9 * px)
+	for r in map_data["roads"]:
+		if r["k"] == "car":
+			_cmd_line(cmds, _pts(r["pts"]), Color(0.29, 0.29, 0.31), float(r["w"]))
+	for r in map_data["roads"]:
+		if r["k"] == "car" and float(r["w"]) >= 8.5 * px:
+			_cmd_line(cmds, _pts(r["pts"]), Color(0.92, 0.92, 0.85), 3.0, "dash")
+	for rl in map_data["rails"]:
+		var pts := _pts(rl)
+		_cmd_line(cmds, pts, Color(0.5, 0.47, 0.42), 1.9 * px)
+		_cmd_line(cmds, pts, Color(0.3, 0.29, 0.28), 2.0)
+	# Здания: тень, крыша, светлая середина крыши, контур
+	var roof := {
+		"apartments": [Color(0.72, 0.71, 0.68), Color(0.66, 0.66, 0.65), Color(0.78, 0.76, 0.72)],
+		"house": [Color(0.7, 0.38, 0.28), Color(0.62, 0.34, 0.3), Color(0.55, 0.42, 0.35)],
+		"historic": [Color(0.78, 0.6, 0.45), Color(0.7, 0.5, 0.38)],
+		"church": [Color(0.85, 0.72, 0.35)],
+		"industrial": [Color(0.6, 0.62, 0.64), Color(0.52, 0.55, 0.58)],
+		"other": [Color(0.78, 0.74, 0.66), Color(0.7, 0.66, 0.6), Color(0.62, 0.5, 0.45)],
+	}
+	var blds: Array = map_data["buildings"]
+	for b in blds:
+		var pts := _pts(b["pts"])
+		var sh := PackedVector2Array()
+		for p in pts:
+			sh.append(p + Vector2(0.9 * px, 1.3 * px))
+		_cmd_poly(cmds, sh, Color(0, 0, 0, 0.28))
+	var bi := 0
+	for b in blds:
+		var pts := _pts(b["pts"])
+		var kind: String = b.get("k", "other")
+		var pal: Array = roof.get(kind, roof["other"])
+		var col: Color = pal[bi % pal.size()]
+		bi += 1
+		_cmd_poly(cmds, pts, col)
+		for inner in Geometry2D.offset_polygon(pts, -0.9 * px):
+			_cmd_poly(cmds, inner, col.lightened(0.08))
+		var ol := pts.duplicate()
+		if ol.size() > 0:
+			ol.append(ol[0])
+		_cmd_line(cmds, ol, col.darkened(0.4), 2.0, "outline")
+	for wl in map_data["walls"]:
+		var pts := _pts(wl)
+		_cmd_poly(cmds, pts, Color(0.66, 0.6, 0.5))
+		var ol := pts.duplicate()
+		if ol.size() > 0:
+			ol.append(ol[0])
+		_cmd_line(cmds, ol, Color(0.45, 0.4, 0.33), 2.0, "outline")
+	for lf in map_data.get("lifts", []):
+		_cmd_line(cmds, _pts(lf), Color(0.2, 0.2, 0.22), 3.0, "outline")
+	var tree_col := Color(0.22, 0.42, 0.2) if gname != "snow" else Color(0.12, 0.32, 0.2)
+	for t in map_data["trees"]:
+		var tp := Vector2(float(t[0]), float(t[1]))
+		var tr: float = float(t[2])
+		cmds.append({"t": "tree", "pos": tp, "r": tr, "c": tree_col, "snow": gname == "snow", "bb": Rect2(tp - Vector2(tr, tr), Vector2(tr, tr) * 2.6)})
+	for c in map_data["cars"]:
+		var cp := Vector2(float(c["p"][0]), float(c["p"][1]))
+		cmds.append({"t": "car", "pos": cp, "a": float(c["a"]), "c": int(c["c"]), "px": px, "bb": Rect2(cp - Vector2(4 * px, 4 * px), Vector2(8 * px, 8 * px))})
+	for fo in map_data["fountains"]:
+		var fp := Vector2(float(fo["p"][0]), float(fo["p"][1]))
+		var fr: float = float(fo["r"])
+		cmds.append({"t": "fountain", "pos": fp, "r": fr, "bb": Rect2(fp - Vector2(fr, fr), Vector2(fr, fr) * 2.2)})
+	for m in map_data["monuments"]:
+		var mp := Vector2(float(m["p"][0]), float(m["p"][1]))
+		cmds.append({"t": "monument", "pos": mp, "r": 2.4 * px, "bb": Rect2(mp - Vector2(3 * px, 3 * px), Vector2(10 * px, 10 * px))})
+	for sh in map_data["ships"]:
+		var sc: Array = sh["c"]
+		var sp := Vector2(float(sc[0]), float(sc[1]))
+		var col_arr: Array = sh.get("color", [0.6, 0.16, 0.14])
+		var L: float = float(sh["len"])
+		cmds.append({"t": "ship", "pos": sp, "a": float(sh["a"]), "len": L, "w": float(sh["w"]), "name": sh.get("name", ""),
+			"c": Color(float(col_arr[0]), float(col_arr[1]), float(col_arr[2])), "bb": Rect2(sp - Vector2(L, L) * 0.6, Vector2(L, L) * 1.2)})
+	for lb in map_data["labels"]:
+		var lp := Vector2(float(lb["p"][0]), float(lb["p"][1]))
+		cmds.append({"t": "text", "pos": lp, "s": String(lb["t"]), "size": 30, "c": Color(1, 1, 1, 0.92), "bb": Rect2(lp - Vector2(400, 40), Vector2(800, 60))})
+
+	# «Запекаем» карту кусками 1024×1024 в картинки
+	var map_root := Node2D.new()
+	add_child(map_root)
+	var tile := 1024.0
+	var nx := int(ceil(map_size.x / tile))
+	var ny := int(ceil(map_size.y / tile))
+	for ty in ny:
+		for tx in nx:
+			var area := Rect2(tx * tile, ty * tile, minf(tile, map_size.x - tx * tile), minf(tile, map_size.y - ty * tile))
+			var vp := SubViewport.new()
+			vp.size = Vector2i(int(ceil(area.size.x)), int(ceil(area.size.y)))
+			vp.disable_3d = true
+			vp.transparent_bg = false
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			var painter = PainterScript.new()
+			painter.area = area
+			painter.ground = ground
+			painter.speckle = gname != "urban"
+			painter.position = -area.position
+			var mine: Array = []
+			for c in cmds:
+				var cb: Rect2 = c["bb"]
+				if cb.intersects(area):
+					mine.append(c)
+			painter.cmds = mine
+			vp.add_child(painter)
+			add_child(vp)
+			var spr := Sprite2D.new()
+			spr.texture = vp.get_texture()
+			spr.centered = false
+			spr.position = area.position
+			map_root.add_child(spr)
+
+
 # ---------- Карта ----------
 
 var reserved: Array = []  # места, где не ставим случайные препятствия (площадь и т.п.)
@@ -91,8 +430,8 @@ var decor: Array = []  # только картинка, без столкнов�
 
 
 func _build_map() -> void:
-	var w := MAP_SIZE.x
-	var h := MAP_SIZE.y
+	var w := map_size.x
+	var h := map_size.y
 	match theme:
 		"embankment":
 			ground_color = Color(0.56, 0.54, 0.48)
@@ -345,7 +684,7 @@ func _add_obstacle(r: Rect2, color: Color, kind: String = "block") -> void:
 
 ## Добавляет препятствие, только если оно не мешает проходам, площади и точке старта.
 func _try_add(r: Rect2, color: Color, kind: String = "block") -> void:
-	var safe := Rect2(PLAYER_SPAWN - Vector2(180, 180), Vector2(360, 360))
+	var safe := Rect2(player_spawn - Vector2(180, 180), Vector2(360, 360))
 	if r.intersects(safe):
 		return
 	for rr in reserved:
@@ -388,7 +727,10 @@ func _add_static_poly(poly: PackedVector2Array, layer: int) -> void:
 
 ## Свободна ли точка (нет стен, воды) с запасом margin
 func is_point_free(p: Vector2, margin: float) -> bool:
-	if p.x < margin or p.y < margin or p.x > MAP_SIZE.x - margin or p.y > MAP_SIZE.y - margin:
+	if real_map:
+		return _grid_free_at(p) and _grid_free_at(p + Vector2(margin, 0)) and _grid_free_at(p - Vector2(margin, 0)) \
+			and _grid_free_at(p + Vector2(0, margin)) and _grid_free_at(p - Vector2(0, margin))
+	if p.x < margin or p.y < margin or p.x > map_size.x - margin or p.y > map_size.y - margin:
 		return false
 	for o in obstacles:
 		var orect: Rect2 = o["rect"]
@@ -402,39 +744,54 @@ func is_point_free(p: Vector2, margin: float) -> bool:
 
 
 func _free_point(min_dist_from_player: float) -> Vector2:
+	if real_map and not free_cells.is_empty():
+		var fallback := Vector2.ZERO
+		for attempt in 150:
+			var cell: Vector2i = free_cells[rng.randi() % free_cells.size()]
+			var cp := Vector2((cell.x + 0.5) * grid_cell, (cell.y + 0.5) * grid_cell)
+			fallback = cp
+			if player != null:
+				var ppos: Vector2 = player.global_position
+				var dd := cp.distance_to(ppos)
+				if dd < min_dist_from_player or dd > 1900.0:
+					continue
+			return cp
+		return fallback
 	for attempt in 80:
-		var p := Vector2(rng.randf_range(80, MAP_SIZE.x - 80), rng.randf_range(80, MAP_SIZE.y - 80))
+		var p := Vector2(rng.randf_range(80, map_size.x - 80), rng.randf_range(80, map_size.y - 80))
 		if player != null:
 			var pp: Vector2 = player.global_position
 			if p.distance_to(pp) < min_dist_from_player:
 				continue
 		if is_point_free(p, 40.0):
 			return p
-	return Vector2(MAP_SIZE.x - 200, MAP_SIZE.y / 2.0)
+	return Vector2(map_size.x - 200, map_size.y / 2.0)
 
 
 # ---------- Рисование карты ----------
 
 func _draw() -> void:
+	if real_map:
+		return
 	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), ground_color)
+	draw_rect(Rect2(Vector2.ZERO, map_size), ground_color)
 	var line_col := ground_color.darkened(0.07)
 	var gx := 0.0
-	while gx <= MAP_SIZE.x:
-		draw_line(Vector2(gx, 0), Vector2(gx, MAP_SIZE.y), line_col, 2.0)
+	while gx <= map_size.x:
+		draw_line(Vector2(gx, 0), Vector2(gx, map_size.y), line_col, 2.0)
 		gx += 100.0
 	var gy := 0.0
-	while gy <= MAP_SIZE.y:
-		draw_line(Vector2(0, gy), Vector2(MAP_SIZE.x, gy), line_col, 2.0)
+	while gy <= map_size.y:
+		draw_line(Vector2(0, gy), Vector2(map_size.x, gy), line_col, 2.0)
 		gy += 100.0
 
 	match theme:
 		"street":
-			draw_rect(Rect2(0, 430, MAP_SIZE.x, 740), Color(0.28, 0.28, 0.3))
-			draw_rect(Rect2(0, 424, MAP_SIZE.x, 8), Color(0.75, 0.75, 0.72))
-			draw_rect(Rect2(0, 1168, MAP_SIZE.x, 8), Color(0.75, 0.75, 0.72))
+			draw_rect(Rect2(0, 430, map_size.x, 740), Color(0.28, 0.28, 0.3))
+			draw_rect(Rect2(0, 424, map_size.x, 8), Color(0.75, 0.75, 0.72))
+			draw_rect(Rect2(0, 1168, map_size.x, 8), Color(0.75, 0.75, 0.72))
 			var dx := 0.0
-			while dx < MAP_SIZE.x:
+			while dx < map_size.x:
 				draw_rect(Rect2(dx, 795, 60, 10), Color(0.92, 0.92, 0.85))
 				dx += 120.0
 			for zx in [700.0, 1500.0, 2150.0]:
@@ -443,15 +800,15 @@ func _draw() -> void:
 				while zy < 1150.0:
 					draw_rect(Rect2(zxf, zy, 110, 22), Color(0.92, 0.92, 0.88))
 					zy += 44.0
-			draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 260, 478), "ПРОСПЕКТ СУВОРОВА", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.22))
+			draw_string(font, Vector2(map_size.x / 2.0 - 260, 478), "ПРОСПЕКТ СУВОРОВА", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.22))
 		"embankment":
 			var px := 0.0
-			while px < MAP_SIZE.x:
+			while px < map_size.x:
 				draw_rect(Rect2(px, 316, 46, 200), Color(0.62, 0.58, 0.5) if int(px / 50.0) % 2 == 0 else Color(0.58, 0.55, 0.48))
 				px += 50.0
-			draw_rect(Rect2(0, 280, MAP_SIZE.x, 36), Color(0.75, 0.72, 0.64))
+			draw_rect(Rect2(0, 280, map_size.x, 36), Color(0.75, 0.72, 0.64))
 			var bp := 40.0
-			while bp < MAP_SIZE.x:
+			while bp < map_size.x:
 				draw_circle(Vector2(bp, 298), 7.0, Color(0.3, 0.3, 0.3))
 				bp += 160.0
 		"market":
@@ -459,11 +816,11 @@ func _draw() -> void:
 		"port":
 			var ly := 220.0
 			while ly < shore - 60:
-				draw_line(Vector2(440, ly), Vector2(MAP_SIZE.x, ly), Color(0.85, 0.7, 0.2, 0.5), 3.0)
+				draw_line(Vector2(440, ly), Vector2(map_size.x, ly), Color(0.85, 0.7, 0.2, 0.5), 3.0)
 				ly += 175.0
-			draw_rect(Rect2(0, shore - 26, MAP_SIZE.x, 26), Color(0.62, 0.62, 0.6))
-			draw_line(Vector2(0, shore - 120), Vector2(MAP_SIZE.x, shore - 120), Color(0.35, 0.33, 0.3), 4.0)
-			draw_line(Vector2(0, shore - 50), Vector2(MAP_SIZE.x, shore - 50), Color(0.35, 0.33, 0.3), 4.0)
+			draw_rect(Rect2(0, shore - 26, map_size.x, 26), Color(0.62, 0.62, 0.6))
+			draw_line(Vector2(0, shore - 120), Vector2(map_size.x, shore - 120), Color(0.35, 0.33, 0.3), 4.0)
+			draw_line(Vector2(0, shore - 50), Vector2(map_size.x, shore - 50), Color(0.35, 0.33, 0.3), 4.0)
 		"fortress":
 			draw_rect(Rect2(380, 762, 760, 86), Color(0.55, 0.48, 0.36))
 			draw_rect(plaza, Color(0.64, 0.62, 0.57))
@@ -479,11 +836,11 @@ func _draw() -> void:
 			draw_rect(plaza, Color(0.45, 0.42, 0.36), false, 8.0)
 			draw_string(font, plaza.position + Vector2(140, -18), "ПЛОЩАДЬ КРЕПОСТИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.3))
 		"maidan":
-			draw_rect(Rect2(0, 150, MAP_SIZE.x, 200), Color(0.28, 0.28, 0.3))
-			draw_rect(Rect2(0, 144, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
-			draw_rect(Rect2(0, 348, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
+			draw_rect(Rect2(0, 150, map_size.x, 200), Color(0.28, 0.28, 0.3))
+			draw_rect(Rect2(0, 144, map_size.x, 8), Color(0.78, 0.78, 0.75))
+			draw_rect(Rect2(0, 348, map_size.x, 8), Color(0.78, 0.78, 0.75))
 			var dx := 0.0
-			while dx < MAP_SIZE.x:
+			while dx < map_size.x:
 				draw_rect(Rect2(dx, 245, 60, 10), Color(0.92, 0.92, 0.85))
 				dx += 120.0
 			var pc := plaza.get_center()
@@ -491,21 +848,21 @@ func _draw() -> void:
 			for rr in [90.0, 150.0, 210.0, 250.0]:
 				draw_arc(pc, rr, 0.0, TAU, 64, Color(0.55, 0.53, 0.5), 4.0)
 			draw_string(font, Vector2(60, 330), "КРЕЩАТИК", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.25))
-			draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 330, MAP_SIZE.y - 50), "МАЙДАН НЕЗАВИСИМОСТИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color(1, 1, 1, 0.3))
+			draw_string(font, Vector2(map_size.x / 2.0 - 330, map_size.y - 50), "МАЙДАН НЕЗАВИСИМОСТИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color(1, 1, 1, 0.3))
 		"lviv":
 			var cx := 0.0
-			while cx < MAP_SIZE.x:
-				draw_line(Vector2(cx, 0), Vector2(cx, MAP_SIZE.y), ground_color.darkened(0.1), 1.0)
+			while cx < map_size.x:
+				draw_line(Vector2(cx, 0), Vector2(cx, map_size.y), ground_color.darkened(0.1), 1.0)
 				cx += 33.0
 			var cy := 0.0
-			while cy < MAP_SIZE.y:
-				draw_line(Vector2(0, cy), Vector2(MAP_SIZE.x, cy), ground_color.darkened(0.1), 1.0)
+			while cy < map_size.y:
+				draw_line(Vector2(0, cy), Vector2(map_size.x, cy), ground_color.darkened(0.1), 1.0)
 				cy += 33.0
 			for ry in [212.0, 234.0, 1366.0, 1388.0]:
-				draw_line(Vector2(0, ry), Vector2(MAP_SIZE.x - 190, ry), Color(0.35, 0.33, 0.32), 4.0)
+				draw_line(Vector2(0, ry), Vector2(map_size.x - 190, ry), Color(0.35, 0.33, 0.32), 4.0)
 			draw_string(font, Vector2(470, 300), "ПЛОЩАДЬ РЫНОК", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.3))
 		"odesa":
-			draw_rect(Rect2(0, 0, MAP_SIZE.x, 280), Color(0.7, 0.68, 0.62))
+			draw_rect(Rect2(0, 0, map_size.x, 280), Color(0.7, 0.68, 0.62))
 			draw_rect(plaza, Color(0.8, 0.77, 0.7))
 			var sy := plaza.position.y
 			while sy < plaza.end.y:
@@ -513,7 +870,7 @@ func _draw() -> void:
 				sy += 14.0
 			for ly in [520.0, 820.0]:
 				draw_rect(Rect2(plaza.position.x, ly, plaza.size.x, 80), Color(0.84, 0.82, 0.76))
-			draw_rect(Rect2(0, shore - 80, MAP_SIZE.x, 80), Color(0.32, 0.32, 0.34))
+			draw_rect(Rect2(0, shore - 80, map_size.x, 80), Color(0.32, 0.32, 0.34))
 			draw_string(font, Vector2(1440, 700), "ПОТЁМКИНСКАЯ", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1, 0.35))
 			draw_string(font, Vector2(1440, 742), "ЛЕСТНИЦА", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1, 0.35))
 			draw_string(font, Vector2(500, 200), "ПРИМОРСКИЙ БУЛЬВАР", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0, 0, 0, 0.25))
@@ -528,13 +885,13 @@ func _draw() -> void:
 				var lr: Rect2 = lawn
 				draw_rect(lr, Color(0.35, 0.55, 0.3))
 				draw_rect(lr, Color(0.28, 0.45, 0.25), false, 3.0)
-			draw_rect(Rect2(0, 1360, MAP_SIZE.x, 240), Color(0.28, 0.28, 0.3))
-			draw_rect(Rect2(0, 1354, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
-			draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 230, 860), "ПЛОЩАДЬ СВОБОДЫ", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.35))
+			draw_rect(Rect2(0, 1360, map_size.x, 240), Color(0.28, 0.28, 0.3))
+			draw_rect(Rect2(0, 1354, map_size.x, 8), Color(0.78, 0.78, 0.75))
+			draw_string(font, Vector2(map_size.x / 2.0 - 230, 860), "ПЛОЩАДЬ СВОБОДЫ", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.35))
 			draw_string(font, Vector2(500, 380), "ГОСПРОМ", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0, 0, 0, 0.3))
 		"kamianets":
-			draw_rect(Rect2(585, 0, 40, MAP_SIZE.y), Color(0.45, 0.42, 0.38))
-			draw_rect(Rect2(775, 0, 40, MAP_SIZE.y), Color(0.45, 0.42, 0.38))
+			draw_rect(Rect2(585, 0, 40, map_size.y), Color(0.45, 0.42, 0.38))
+			draw_rect(Rect2(775, 0, 40, map_size.y), Color(0.45, 0.42, 0.38))
 			draw_rect(Rect2(800, 775, 360, 90), Color(0.58, 0.5, 0.38))
 			draw_rect(Rect2(380, 775, 240, 90), Color(0.58, 0.5, 0.38))
 			draw_rect(plaza, Color(0.5, 0.56, 0.38))
@@ -544,8 +901,8 @@ func _draw() -> void:
 			var piste := PackedVector2Array([Vector2(300, 1600), Vector2(700, 1600), Vector2(2000, 300), Vector2(1700, 300)])
 			draw_colored_polygon(piste, Color(0.97, 0.98, 1.0))
 			var sx2 := 0.0
-			while sx2 < MAP_SIZE.x - 160.0:
-				draw_line(Vector2(sx2, 0), Vector2(sx2 + 160, MAP_SIZE.y), Color(0.85, 0.88, 0.93), 2.0)
+			while sx2 < map_size.x - 160.0:
+				draw_line(Vector2(sx2, 0), Vector2(sx2 + 160, map_size.y), Color(0.85, 0.88, 0.93), 2.0)
 				sx2 += 140.0
 			draw_string(font, Vector2(150, 160), "БУКОВЕЛЬ", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(0.3, 0.4, 0.55, 0.45))
 
@@ -560,11 +917,11 @@ func _draw() -> void:
 				wx += 160.0
 			wy += 45.0
 	if theme == "embankment":
-		draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 90, 160), "ДУНАЙ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(1, 1, 1, 0.3))
+		draw_string(font, Vector2(map_size.x / 2.0 - 90, 160), "ДУНАЙ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(1, 1, 1, 0.3))
 	elif theme == "port":
-		draw_string(font, Vector2(200, MAP_SIZE.y - 60), "ПОРТ ИЗМАИЛ", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(1, 1, 1, 0.3))
+		draw_string(font, Vector2(200, map_size.y - 60), "ПОРТ ИЗМАИЛ", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(1, 1, 1, 0.3))
 		var bl := 60.0
-		while bl < MAP_SIZE.x:
+		while bl < map_size.x:
 			draw_circle(Vector2(bl, shore - 12), 8.0, Color(0.2, 0.2, 0.22))
 			bl += 220.0
 
@@ -914,14 +1271,14 @@ func _spawn_player() -> void:
 	player = PlayerScript.new()
 	player.battle = self
 	player.hero_id = Game.selected_hero()
-	player.position = PLAYER_SPAWN
+	player.position = player_spawn
 	player.fire_held = autofire
 	world.add_child(player)
 	var cam := Camera2D.new()
 	cam.limit_left = 0
 	cam.limit_top = 0
-	cam.limit_right = int(MAP_SIZE.x)
-	cam.limit_bottom = int(MAP_SIZE.y)
+	cam.limit_right = int(map_size.x)
+	cam.limit_bottom = int(map_size.y)
 	cam.zoom = Vector2(1.15, 1.15)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 8.0
@@ -1073,7 +1430,7 @@ func drone_strike(from: Vector2, dir: Vector2) -> void:
 	hud.show_message("УДАР ДРОНА!", 1.5)
 	for k in 5:
 		var target := from + dir * (180.0 + 140.0 * k)
-		target = Vector2(clampf(target.x, 40.0, MAP_SIZE.x - 40.0), clampf(target.y, 40.0, MAP_SIZE.y - 40.0))
+		target = Vector2(clampf(target.x, 40.0, map_size.x - 40.0), clampf(target.y, 40.0, map_size.y - 40.0))
 		throw_grenade_at(target + Vector2(0, -1), target, 0.35 + 0.18 * k)
 
 

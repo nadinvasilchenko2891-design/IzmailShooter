@@ -40,6 +40,9 @@ var facing := Vector2.LEFT
 var dead := false
 var walk := 0.0
 var style: Dictionary = {}
+var path := PackedVector2Array()
+var path_i := 0
+var repath_t := 0.0
 
 
 func _ready() -> void:
@@ -92,7 +95,20 @@ func _physics_process(delta: float) -> void:
 	var sees: bool = battle.has_line_of_sight(global_position, pp)
 
 	var mv := Vector2.ZERO
-	if not sees or dist > attack_range * 0.8:
+	if not sees:
+		# Не видно героя — идём к нему по улицам (поиск пути по сетке карты)
+		repath_t -= d
+		if repath_t <= 0.0:
+			repath_t = randf_range(0.5, 0.8)
+			path = battle.find_path(global_position, pp)
+			path_i = 1
+		while path_i < path.size() and global_position.distance_to(path[path_i]) < 26.0:
+			path_i += 1
+		if path_i < path.size():
+			mv = (path[path_i] - global_position).normalized()
+		else:
+			mv = dir
+	elif dist > attack_range * 0.8:
 		mv = dir
 	elif dist < attack_range * 0.4:
 		mv = -dir * 0.6

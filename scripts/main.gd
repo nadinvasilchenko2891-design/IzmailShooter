@@ -24,6 +24,7 @@ var autofire := false
 var auto_open_case := ""
 var overview := false
 var super_at := -1.0
+var tank_demo := false
 
 
 func _ready() -> void:
@@ -43,6 +44,8 @@ func _ready() -> void:
 			autofire = true
 		elif arg == "--overview":
 			overview = true
+		elif arg == "--tank-demo":
+			tank_demo = true
 		elif arg.begins_with("--super-at="):
 			super_at = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--hero="):
@@ -112,4 +115,5 @@ func show_battle(mission_index: int) -> void:
 	b.autofire = autofire
 	b.overview = overview
 	b.super_at = super_at
+	b.tank_demo = tank_demo
 	_switch(b)

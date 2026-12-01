@@ -2,7 +2,7 @@ extends RefCounted
 ## Все игровые данные: герои, миссии, скины, кейсы.
 ## Чтобы поменять баланс (урон, цены, шансы) — правьте этот файл.
 
-const HERO_ORDER := ["sasha", "artem", "vitya", "oleg", "vadim"]
+const HERO_ORDER := ["sasha", "artem", "vitya", "oleg", "vadim", "andrey"]
 
 const HEROES := {
 	"sasha": {
@@ -74,6 +74,20 @@ const HEROES := {
 		"super": "Удар дрона",
 		"super_desc": "Супер «Удар дрона»: дрон сбрасывает 5 бомб по линии прицела.",
 		"cooldown": 12.0,
+	},
+	"andrey": {
+		"name": "Андрей",
+		"role": "Танкист",
+		"desc": "Умение «Танк»: вызывает танк, садится в него и выходит. Танк: пушка с фугасами, пулемёт, броня, давит врагов. Подбитый танк можно вызвать снова через 30 секунд.",
+		"hp": 140.0,
+		"speed": 250.0,
+		"color": Color(0.38, 0.4, 0.3),
+		"vest": Color(0.24, 0.26, 0.2),
+		"weapon": {"name": "АКС-74У", "kind": "smg", "damage": 13.0, "rate": 0.09, "bullet_speed": 950.0, "spread": 0.08, "pellets": 1, "range": 560.0},
+		"ability": "Танк",
+		"super": "Залп",
+		"super_desc": "Супер «Залп»: из танка — 5 снарядов веером, пешком — выстрел из РПГ.",
+		"cooldown": 1.0,
 	},
 }
 
@@ -215,6 +229,10 @@ const ITEMS := {
 	"vadim_winter": {"name": "Вадим — Зимний", "type": "hero", "hero": "vadim", "rarity": "rare", "color": Color(0.85, 0.88, 0.9)},
 	"vadim_medic": {"name": "Вадим — Медик", "type": "hero", "hero": "vadim", "rarity": "epic", "color": Color(0.25, 0.45, 0.55)},
 	"vadim_gold": {"name": "Вадим — Легенда Измаила", "type": "hero", "hero": "vadim", "rarity": "legendary", "color": Color(0.95, 0.6, 0.25)},
+	"andrey_urban": {"name": "Андрей — Городской", "type": "hero", "hero": "andrey", "rarity": "common", "color": Color(0.46, 0.48, 0.5)},
+	"andrey_tanker": {"name": "Андрей — Танкист", "type": "hero", "hero": "andrey", "rarity": "rare", "color": Color(0.22, 0.24, 0.2)},
+	"andrey_desert": {"name": "Андрей — Пустынный", "type": "hero", "hero": "andrey", "rarity": "epic", "color": Color(0.72, 0.6, 0.38)},
+	"andrey_gold": {"name": "Андрей — Легенда Измаила", "type": "hero", "hero": "andrey", "rarity": "legendary", "color": Color(0.9, 0.72, 0.22)},
 	"w_black": {"name": "Оружие: Чёрный металл", "type": "weapon", "rarity": "common", "color": Color(0.1, 0.1, 0.11)},
 	"w_desert": {"name": "Оружие: Пустыня", "type": "weapon", "rarity": "common", "color": Color(0.72, 0.62, 0.42)},
 	"w_danube": {"name": "Оружие: Дунайский камуфляж", "type": "weapon", "rarity": "rare", "color": Color(0.2, 0.47, 0.58)},

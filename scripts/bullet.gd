@@ -32,7 +32,7 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_2d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		var col = hit.get("collider")
-		if col != null and col.has_method("take_damage"):
+		if col != null and col.has_method("take_damage") and not (from_player and col.is_in_group("vehicles")):
 			col.take_damage(damage)
 		queue_free()
 		return

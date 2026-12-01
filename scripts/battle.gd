@@ -9,6 +9,8 @@ const PickupScript := preload("res://scripts/pickup.gd")
 const GrenadeScript := preload("res://scripts/grenade.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const FxScript := preload("res://scripts/fx.gd")
+const TankScript := preload("res://scripts/tank.gd")
+const ShellScript := preload("res://scripts/shell.gd")
 
 const DEFAULT_MAP_SIZE := Vector2(2400, 1600)
 const DEFAULT_SPAWN := Vector2(250, 800)
@@ -24,6 +26,9 @@ var main
 var autofire := false
 var overview := false  # для скриншотов: показать всю карту
 var super_at := -1.0  # для скриншотов: включить суперспособность через N секунд
+var tank_demo := false  # для скриншотов: Андрей сразу садится в танк и едет
+var tank = null  # танк Андрея
+var tank_cooldown := 0.0
 var mission_index := 0
 var mission: Dictionary = {}
 var theme := ""
@@ -82,6 +87,15 @@ func _ready() -> void:
 		cam.make_current()
 	if super_at > 0.0:
 		get_tree().create_timer(super_at, false).timeout.connect(_demo_super)
+	if tank_demo:
+		get_tree().create_timer(0.6, false).timeout.connect(_demo_tank)
+
+
+func _demo_tank() -> void:
+	player.use_ability()  # вызвать танк
+	await get_tree().create_timer(0.3, false).timeout
+	player.use_ability()  # сесть в танк
+	player.demo_drive = true
 
 
 func _demo_super() -> void:
@@ -90,6 +104,7 @@ func _demo_super() -> void:
 
 
 func _process(delta: float) -> void:
+	tank_cooldown = maxf(0.0, tank_cooldown - delta)
 	if slow_timer > 0.0:
 		slow_timer -= delta
 		if slow_timer <= 0.0:
@@ -1432,6 +1447,72 @@ func drone_strike(from: Vector2, dir: Vector2) -> void:
 		var target := from + dir * (180.0 + 140.0 * k)
 		target = Vector2(clampf(target.x, 40.0, map_size.x - 40.0), clampf(target.y, 40.0, map_size.y - 40.0))
 		throw_grenade_at(target + Vector2(0, -1), target, 0.35 + 0.18 * k)
+
+
+## ---------- Танк Андрея ----------
+
+func spawn_tank(near: Vector2, facing: Vector2) -> bool:
+	if tank_cooldown > 0.0:
+		return false
+	if tank != null and is_instance_valid(tank) and tank.dead:
+		tank = null  # горящий остов остаётся на месте как укрытие
+	if tank != null:
+		return false
+	var dirs := [facing, facing.rotated(0.8), facing.rotated(-0.8), facing.rotated(1.6), facing.rotated(-1.6), -facing]
+	for dist in [110.0, 160.0, 220.0]:
+		for dv in dirs:
+			var dir: Vector2 = dv
+			var p: Vector2 = near + dir.normalized() * dist
+			if _tank_fits(p):
+				var t = TankScript.new()
+				t.battle = self
+				t.position = p
+				t.hull_angle = facing.angle()
+				world.add_child(t)
+				tank = t
+				spawn_ring(p, 90.0, Color(1.0, 0.85, 0.2), 0.5)
+				hud.show_message("ТАНК ПРИБЫЛ!", 1.2)
+				return true
+	hud.show_message("Здесь танку не встать — выйди на открытое место", 1.8)
+	return false
+
+
+func _tank_fits(p: Vector2) -> bool:
+	for off in [Vector2.ZERO, Vector2(45, 0), Vector2(-45, 0), Vector2(0, 30), Vector2(0, -30), Vector2(45, 30), Vector2(-45, -30), Vector2(45, -30), Vector2(-45, 30)]:
+		var o: Vector2 = off
+		if not is_point_free(p + o, 8.0):
+			return false
+	return true
+
+
+func tank_destroyed(t) -> void:
+	tank_cooldown = 30.0
+	hud.show_message("ТАНК ПОДБИТ!", 1.8)
+	if player != null and player.vehicle == t:
+		player.eject_from_vehicle()
+
+
+func spawn_shell(origin: Vector2, pos: Vector2, dir: Vector2, spd: float, dmg: float, radius: float, max_dist: float) -> void:
+	var sh = ShellScript.new()
+	sh.battle = self
+	sh.origin = origin
+	sh.position = pos
+	sh.velocity = dir * spd
+	sh.damage = dmg
+	sh.radius = radius
+	sh.max_dist = max_dist
+	world.add_child.call_deferred(sh)
+
+
+func explode(at: Vector2, radius: float, dmg: float) -> void:
+	var fx = FxScript.new()
+	fx.position = at
+	fx.max_radius = radius
+	fx.color = Color(1.0, 0.55, 0.12)
+	fx.duration = 0.45
+	fx.boom = true
+	world.add_child.call_deferred(fx)
+	damage_area(at, radius, dmg)
 
 
 ## Приземление Артёма после суперпрыжка

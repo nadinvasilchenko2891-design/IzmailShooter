@@ -86,10 +86,8 @@ func _process(delta: float) -> void:
 	if battle == null or battle.player == null:
 		return
 	var p = battle.player
-	var cd: float = p.ability_cd
-	var ab_name: String = D.HEROES[p.hero_id]["ability"]
-	ability_btn.text = ab_name if cd <= 0.0 else "%s\n%.1f" % [ab_name, cd]
-	ability_btn.disabled = cd > 0.0
+	ability_btn.text = p.ability_label()
+	ability_btn.disabled = not p.ability_ready()
 	var sup_name: String = D.HEROES[p.hero_id]["super"]
 	var charge: float = p.super_charge
 	if p.super_ready():
@@ -192,6 +190,14 @@ func _draw() -> void:
 	draw_rect(Rect2(23, 23, 334.0 * ratio, 26), Color(0.2, 0.8, 0.3) if ratio > 0.35 else Color(0.9, 0.25, 0.2))
 	var hero_name: String = D.HEROES[p.hero_id]["name"]
 	draw_string(font, Vector2(32, 44), "%s   %d / %d" % [hero_name, int(hp), int(max_hp)], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+	var t = battle.tank
+	if t != null and is_instance_valid(t) and p.vehicle != null:
+		var tr: float = clampf(float(t.hp) / float(t.max_hp), 0.0, 1.0)
+		draw_rect(Rect2(20, 58, 340, 26), Color(0, 0, 0, 0.55))
+		draw_rect(Rect2(23, 61, 334.0 * tr, 20), Color(0.55, 0.62, 0.35))
+		var rl: float = float(t.reload_t)
+		var rtext: String = "заряжено" if rl <= 0.0 else "перезарядка %.1f" % rl
+		draw_string(font, Vector2(32, 78), "Танк  %d / %d   пушка: %s" % [int(t.hp), int(t.max_hp), rtext], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 
 	if float(battle.slow_timer) > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.5, 1.0, 0.12))

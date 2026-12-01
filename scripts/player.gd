@@ -42,6 +42,8 @@ var storm_t := 0.0  # > 0, пока у Олега «Шквал огня»
 var storm_acc := 0.0
 var storm_angle := 0.0
 var heal_fx := 0.0
+var vehicle = null  # танк, в котором сидит Андрей
+var demo_drive := false  # для скриншотов: танк сам едет
 var jump_from := Vector2.ZERO
 var jump_to := Vector2.ZERO
 
@@ -93,6 +95,11 @@ func _physics_process(delta: float) -> void:
 			aim_dir = Vector2.from_angle(storm_angle)
 			battle.spawn_bullet(global_position, global_position + aim_dir * 50.0, aim_dir * 1000.0, 18.0, true, 600.0, Color(1.0, 0.6, 0.2))
 
+	if vehicle != null:
+		_drive_vehicle()
+		queue_redraw()
+		return
+
 	var mv := move_input
 	var kb := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -142,7 +149,22 @@ func _shoot() -> void:
 
 
 func use_ability() -> void:
-	if ability_cd > 0.0 or dead:
+	if dead:
+		return
+	if hero_id == "andrey":
+		var t = battle.tank
+		if vehicle != null:
+			exit_vehicle()
+		elif t != null and is_instance_valid(t) and not t.dead:
+			var tp: Vector2 = t.global_position
+			if global_position.distance_to(tp) < 130.0:
+				enter_vehicle(t)
+			else:
+				battle.hud.show_message("Танк далеко — подойди к нему", 1.2)
+		else:
+			battle.spawn_tank(global_position, aim_dir)
+		return
+	if ability_cd > 0.0:
 		return
 	ability_cd = float(hero["cooldown"])
 	match hero_id:
@@ -161,6 +183,105 @@ func use_ability() -> void:
 			hp = minf(max_hp, hp + max_hp * 0.45)
 			heal_fx = 0.8
 			battle.hud.show_message("Аптечка", 1.0)
+
+func _drive_vehicle() -> void:
+	var mv := move_input
+	var kb := Vector2(
+		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	if kb.length() > 0.1:
+		mv = kb.limit_length(1.0)
+	if demo_drive:
+		mv = Vector2(0.7, -0.15)
+	vehicle.move_input = mv
+	vehicle.aim_input = aim_input
+	vehicle.fire_held = fire_held or Input.is_key_pressed(KEY_SPACE)
+	global_position = vehicle.global_position
+	aim_dir = Vector2.from_angle(vehicle.turret_angle)
+	if Input.is_key_pressed(KEY_Q):
+		use_super()
+
+
+## Надпись и доступность кнопки умения (у Андрея она меняется: Танк / В танк / Выйти)
+func ability_label() -> String:
+	if hero_id == "andrey":
+		var t = battle.tank
+		if vehicle != null:
+			return "Выйти"
+		if t != null and is_instance_valid(t) and not t.dead:
+			var tp: Vector2 = t.global_position
+			return "В танк" if global_position.distance_to(tp) < 130.0 else "Танк\nдалеко"
+		if battle.tank_cooldown > 0.0:
+			return "Танк\n%.0f" % battle.tank_cooldown
+		return "Танк"
+	var ab: String = hero["ability"]
+	if ability_cd > 0.0:
+		return "%s\n%.1f" % [ab, ability_cd]
+	return ab
+
+
+func ability_ready() -> bool:
+	if hero_id == "andrey":
+		var t = battle.tank
+		if vehicle != null:
+			return true
+		if t != null and is_instance_valid(t) and not t.dead:
+			var tp: Vector2 = t.global_position
+			return global_position.distance_to(tp) < 130.0
+		return battle.tank_cooldown <= 0.0
+	return ability_cd <= 0.0
+
+
+func enter_vehicle(t) -> void:
+	vehicle = t
+	t.set_driver(self)
+	collision_layer = 0
+	collision_mask = 0
+	dash_time = 0.0
+	battle.hud.show_message("Андрей в танке", 1.0)
+
+
+func exit_vehicle() -> void:
+	var t = vehicle
+	if t == null:
+		return
+	var tp: Vector2 = t.global_position
+	var hull := Vector2.from_angle(float(t.hull_angle))
+	var spot := tp
+	for off in [hull.orthogonal() * 62.0, -hull.orthogonal() * 62.0, -hull * 80.0, hull * 80.0, hull.orthogonal() * 90.0, -hull.orthogonal() * 90.0]:
+		var o: Vector2 = off
+		if battle.is_point_free(tp + o, 18.0):
+			spot = tp + o
+			break
+	if spot == tp:
+		battle.hud.show_message("Тут не выйти — некуда", 1.2)
+		return
+	vehicle = null
+	t.set_driver(null)
+	global_position = spot
+	collision_layer = 2
+	collision_mask = 1 | 4 | 8
+	invuln = maxf(invuln, 0.6)
+
+
+## Танк подбит: Андрей выпрыгивает
+func eject_from_vehicle() -> void:
+	var t = vehicle
+	if t == null:
+		return
+	var tp: Vector2 = t.global_position
+	vehicle = null
+	var spot := tp + Vector2(0, 70)
+	for k in 8:
+		var o := Vector2.from_angle(TAU * k / 8.0) * 80.0
+		if battle.is_point_free(tp + o, 18.0):
+			spot = tp + o
+			break
+	global_position = spot
+	collision_layer = 2
+	collision_mask = 1 | 4 | 8
+	invuln = 1.5
+
 
 func add_super(amount: float) -> void:
 	super_charge = minf(1.0, super_charge + amount)
@@ -190,6 +311,13 @@ func use_super() -> void:
 			battle.hud.show_message("ШКВАЛ ОГНЯ!", 1.5)
 		"vadim":
 			battle.drone_strike(global_position, aim_dir)
+		"andrey":
+			if vehicle != null:
+				vehicle.salvo()
+				battle.hud.show_message("ЗАЛП!", 1.2)
+			else:
+				battle.spawn_shell(global_position, global_position + aim_dir * 40.0, aim_dir, 1100.0, 180.0, 120.0, 900.0)
+				battle.hud.show_message("ВЫСТРЕЛ ИЗ РПГ!", 1.2)
 
 
 func _start_jump() -> void:
@@ -227,7 +355,7 @@ func _process_jump(delta: float) -> void:
 
 
 func take_damage(amount: float) -> void:
-	if dead or invuln > 0.0:
+	if dead or invuln > 0.0 or vehicle != null:
 		return
 	hp -= amount * (1.0 - defense)
 	hurt_flash = 0.12
@@ -240,6 +368,8 @@ func take_damage(amount: float) -> void:
 
 
 func _draw() -> void:
+	if vehicle != null:
+		return
 	if dead:
 		var dead_style := style.duplicate()
 		dead_style["uniform"] = body_color.darkened(0.5)

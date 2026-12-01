@@ -26,21 +26,11 @@ jobs:
         run: |
           mkdir -p shots
           run() { xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 -- "$@" 2>&1 | tail -n 5; }
-          run --smoke-battle=0 --overview --shot=$PWD/shots/01_embankment_karta.png --delay=3
-          run --smoke-battle=1 --overview --shot=$PWD/shots/02_market_karta.png --delay=3
-          run --smoke-battle=2 --overview --shot=$PWD/shots/03_suvorov_karta.png --delay=3
-          run --smoke-battle=3 --overview --shot=$PWD/shots/04_port_karta.png --delay=3
-          run --smoke-battle=4 --overview --shot=$PWD/shots/05_fortress_karta.png --delay=3
-          run --smoke-battle=5 --overview --shot=$PWD/shots/06_kyiv_karta.png --delay=3
-          run --smoke-battle=6 --overview --shot=$PWD/shots/07_lviv_karta.png --delay=3
-          run --smoke-battle=7 --overview --shot=$PWD/shots/08_odesa_karta.png --delay=3
-          run --smoke-battle=8 --overview --shot=$PWD/shots/09_kharkiv_karta.png --delay=3
-          run --smoke-battle=9 --overview --shot=$PWD/shots/10_kamianets_karta.png --delay=3
-          run --smoke-battle=10 --overview --shot=$PWD/shots/11_bukovel_karta.png --delay=3
-          run --smoke-battle=6 --hero=sasha --autofire --shot=$PWD/shots/12_boy_lviv.png --delay=8
-          run --smoke-battle=7 --hero=oleg --autofire --shot=$PWD/shots/13_boy_odesa.png --delay=8
-          run --smoke-battle=0 --hero=vadim --autofire --shot=$PWD/shots/14_boy_naberezhnaya.png --delay=8
-          run --smoke-battle=8 --hero=artem --autofire --shot=$PWD/shots/15_boy_harkov.png --delay=8
+          run --demo --hero=andrey --shot=$PWD/shots/01_menu_andrey.png --delay=2
+          run --smoke-battle=8 --hero=andrey --autofire --tank-demo --shot=$PWD/shots/02_tank_harkov.png --delay=5.5
+          run --smoke-battle=5 --hero=andrey --autofire --tank-demo --shot=$PWD/shots/03_tank_kiev.png --delay=7
+          run --smoke-battle=6 --hero=andrey --autofire --tank-demo --super-at=6 --shot=$PWD/shots/04_tank_zalp_lviv.png --delay=6.25
+          run --smoke-battle=0 --hero=andrey --autofire --tank-demo --shot=$PWD/shots/05_tank_naberezhnaya.png --delay=9
           ls -la shots
 
       - name: Сохранить снимки в ветку screenshots

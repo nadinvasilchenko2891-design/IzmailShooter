@@ -271,6 +271,7 @@ func _spawn_player() -> void:
 	cam.limit_top = 0
 	cam.limit_right = int(MAP_SIZE.x)
 	cam.limit_bottom = int(MAP_SIZE.y)
+	cam.zoom = Vector2(1.15, 1.15)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 8.0
 	player.add_child(cam)

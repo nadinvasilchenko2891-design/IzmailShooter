@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 const D := preload("res://scripts/data.gd")
 const Soldier := preload("res://scripts/soldier.gd")
-const SCALE := 1.2
+const SCALE := 1.45
 
 var battle
 var hero_id := "sasha"
@@ -12,7 +12,7 @@ var weapon: Dictionary = {}
 var max_hp := 100.0
 var hp := 100.0
 var speed := 250.0
-var radius := 20.0
+var radius := 22.0
 var body_color := Color.WHITE
 var gun_color := Color.GRAY
 
@@ -106,7 +106,7 @@ func _shoot() -> void:
 	for i in int(weapon["pellets"]):
 		var ang := aim_dir.angle() + randf_range(-spread, spread)
 		var dir := Vector2.from_angle(ang)
-		battle.spawn_bullet(global_position + dir * 46.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), Color(1.0, 0.9, 0.35))
+		battle.spawn_bullet(global_position + dir * 55.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), Color(1.0, 0.9, 0.35))
 
 
 func use_ability() -> void:

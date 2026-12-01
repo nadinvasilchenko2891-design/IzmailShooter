@@ -32,13 +32,14 @@ static func draw(ci: CanvasItem, pos: Vector2, angle: float, scale: float, walk:
 	ci.draw_set_transform(pos, angle, Vector2(scale, scale))
 
 	# Ноги (шагают)
-	var step := sin(walk) * 7.0
-	ci.draw_rect(Rect2(-4 + step, -10, 13, 7), uniform.darkened(0.25))
-	ci.draw_rect(Rect2(-4 - step, 3, 13, 7), uniform.darkened(0.25))
-	ci.draw_rect(Rect2(6 + step, -10, 6, 7), BOOT)
-	ci.draw_rect(Rect2(6 - step, 3, 6, 7), BOOT)
+	var step := sin(walk) * 6.0
+	ci.draw_rect(Rect2(-3 + step, -10, 9, 7), uniform.darkened(0.3))
+	ci.draw_rect(Rect2(-3 - step, 3, 9, 7), uniform.darkened(0.3))
+	ci.draw_rect(Rect2(5 + step, -10, 5, 7), BOOT)
+	ci.draw_rect(Rect2(5 - step, 3, 5, 7), BOOT)
 
 	# Плечи и туловище в форме
+	_ellipse(ci, Vector2(0, 0), 10, 18, uniform.darkened(0.55))
 	_ellipse(ci, Vector2(0, 0), 9, 17, uniform)
 	if camo:
 		var dark := uniform.darkened(0.3)
@@ -74,10 +75,10 @@ static func draw(ci: CanvasItem, pos: Vector2, angle: float, scale: float, walk:
 	# Голова
 	match head:
 		"helmet":
-			ci.draw_circle(Vector2(1, 0), 8.5, style.get("helmet", Color(0.3, 0.34, 0.24)))
-			ci.draw_arc(Vector2(1, 0), 8.5, 0.0, TAU, 24, Color(0, 0, 0, 0.45), 1.5)
-			ci.draw_line(Vector2(-6, 0), Vector2(7, 0), Color(0, 0, 0, 0.25), 2.0)
-			ci.draw_rect(Rect2(7, -3, 2.5, 6), Color(0.1, 0.1, 0.1))
+			var hc: Color = style.get("helmet", uniform.darkened(0.15))
+			ci.draw_circle(Vector2(1, 0), 9.0, hc.darkened(0.5))
+			ci.draw_circle(Vector2(1, 0), 8.0, hc)
+			ci.draw_circle(Vector2(-1, -2.5), 3.5, hc.lightened(0.25))
 		"balaclava":
 			ci.draw_circle(Vector2(1, 0), 8.0, Color(0.08, 0.08, 0.09))
 			ci.draw_rect(Rect2(6, -4, 3, 8), SKIN)

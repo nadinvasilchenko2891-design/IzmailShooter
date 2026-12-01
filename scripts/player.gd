@@ -157,7 +157,7 @@ func use_ability() -> void:
 			exit_vehicle()
 		elif t != null and is_instance_valid(t) and not t.dead:
 			var tp: Vector2 = t.global_position
-			if global_position.distance_to(tp) < 130.0:
+			if global_position.distance_to(tp) < 190.0:
 				enter_vehicle(t)
 			else:
 				battle.hud.show_message("Танк далеко — подойди к нему", 1.2)
@@ -210,7 +210,7 @@ func ability_label() -> String:
 			return "Выйти"
 		if t != null and is_instance_valid(t) and not t.dead:
 			var tp: Vector2 = t.global_position
-			return "В танк" if global_position.distance_to(tp) < 130.0 else "Танк\nдалеко"
+			return "В танк" if global_position.distance_to(tp) < 190.0 else "Танк\nдалеко"
 		if battle.tank_cooldown > 0.0:
 			return "Танк\n%.0f" % battle.tank_cooldown
 		return "Танк"
@@ -227,7 +227,7 @@ func ability_ready() -> bool:
 			return true
 		if t != null and is_instance_valid(t) and not t.dead:
 			var tp: Vector2 = t.global_position
-			return global_position.distance_to(tp) < 130.0
+			return global_position.distance_to(tp) < 190.0
 		return battle.tank_cooldown <= 0.0
 	return ability_cd <= 0.0
 

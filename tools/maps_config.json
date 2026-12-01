@@ -34,7 +34,26 @@
       ],
       "ground": "urban",
       "lat": 45.339111,
-      "lon": 28.797361
+      "lon": 28.797361,
+      "spawn_m": [
+        -40,
+        70
+      ],
+      "ships": [
+        {
+          "x_m": 105,
+          "y_m": -40,
+          "len_m": 110,
+          "w_m": 18,
+          "angle": 9.5,
+          "name": "ИЗМАИЛ",
+          "color": [
+            0.6,
+            0.16,
+            0.14
+          ]
+        }
+      ]
     },
     {
       "id": "fortress",
@@ -43,7 +62,8 @@
         "Izmail Fortress",
         "Измаильская крепость"
       ],
-      "ground": "grass"
+      "ground": "grass",
+      "shift_n_m": -170
     },
     {
       "id": "kyiv",
@@ -70,7 +90,22 @@
       "query": [
         "Потьомкінські сходи, Одеса"
       ],
-      "ground": "urban"
+      "ground": "urban",
+      "ships": [
+        {
+          "x_m": 140,
+          "y_m": 172,
+          "len_m": 90,
+          "w_m": 16,
+          "angle": -35,
+          "name": "ОДЕССА",
+          "color": [
+            0.92,
+            0.92,
+            0.94
+          ]
+        }
+      ]
     },
     {
       "id": "kharkiv",

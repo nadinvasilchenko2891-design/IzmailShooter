@@ -80,7 +80,7 @@ def overpass(s, w, n, e):
   way["highway"]({bb});
   way["railway"~"^(tram|rail|light_rail|narrow_gauge)$"]({bb});
   way["natural"~"^(water|wood|scrub|beach|sand|bare_rock|grassland|heath|coastline)$"]({bb});
-  way["waterway"~"^(riverbank|dock)$"]({bb});
+  way["waterway"~"^(riverbank|dock|river|canal)$"]({bb});
   way["water"]({bb});
   way["landuse"]({bb});
   way["leisure"~"^(park|garden|pitch|playground|marina|stadium)$"]({bb});
@@ -248,6 +248,7 @@ def build(m):
     buildings, water, green, sand, paved, fountains_p = [], [], [], [], [], []
     roads, rails, walls, lifts, pistes, coast = [], [], [], [], [], []
     trees, monuments, fountains, labels = [], [], [], []
+    river_lines = []
 
     for f in fc["features"]:
         tags = (f.get("properties") or {}).get("tags") or {}
@@ -355,6 +356,15 @@ def build(m):
                 for l in lns:
                     walls += polys_of(l.buffer(wdt * PX, cap_style=2).intersection(clip))
                 continue
+            if tags.get("waterway") in ("river", "canal"):
+                try:
+                    wid = float(str(tags.get("width", "")).split()[0])
+                except Exception:  # noqa
+                    wid = 22.0 if tags.get("waterway") == "river" else 10.0
+                for l in lns:
+                    for c in lines_of(l.intersection(big)):
+                        river_lines.append((c, max(6.0, min(wid, 60.0))))
+                continue
             if tags.get("aerialway"):
                 for l in lns:
                     lifts += lines_of(l.intersection(clip))
@@ -371,13 +381,15 @@ def build(m):
         noded = unary_union([big.boundary] + [l.intersection(big) for l in segs_px])
         cand = [p for p in polygonize(noded) if p.area > 50 * PX * PX]
         print("  кусков для проверки на воду:", len(cand))
-        for p in sorted(cand, key=lambda x: -x.area)[:10]:
-            rp = p.representative_point()
-            lon = (rp.x / PX - w_m / 2) / kx + lon0
-            lat = (h_m / 2 - rp.y / PX) / ky + lat0
-            if is_water_at(lat, lon):
+        for p in sorted(cand, key=lambda x: -x.area)[:12]:
+            pp_ = prep(p)
+            bl = sum(b.intersection(p).area for b, _ in buildings if pp_.intersects(b))
+            rl = sum(r[0].intersection(p).length for r in roads if not r[4] and r[2] == "car" and pp_.intersects(r[0]))
+            dens = rl / max(p.area, 1.0)
+            is_w = bl < 0.01 * p.area and dens < 0.0006
+            print(f"   кусок {p.area / PX / PX:.0f} м²: здания {bl / max(p.area, 1) * 100:.1f}%, дороги {dens:.5f} -> {'вода' if is_w else 'суша'}")
+            if is_w:
                 water.append(p)
-            time.sleep(1)
 
     # Море по береговой линии: суша слева от линии, вода справа (в осях карты y вниз -> знак меняется)
     if coast:
@@ -407,6 +419,13 @@ def build(m):
                         water.append(p)
         print("  море по береговой линии:", len(coast), "линий")
 
+    wu0 = unary_union([p.buffer(0) for p in water]) if water else Polygon()
+    for line, wid in river_lines:
+        mid_pt = line.interpolate(0.5, normalized=True)
+        if wu0.is_empty or not wu0.buffer(2 * PX).contains(mid_pt):
+            water.append(line.buffer(wid / 2 * PX))
+    if river_lines:
+        print("  реки линиями:", len(river_lines))
     water_u = unary_union([p.buffer(0) for p in water]).intersection(clip) if water else Polygon()
     water = [p for p in polys_of(water_u.simplify(0.8 * PX)) if p.area > 30 * PX * PX]
     land_holes = []
@@ -534,15 +553,33 @@ def build(m):
     free_share = best_n / float(cols * rows)
     print(f"  проходимо: {free_share * 100:.0f}% клеток")
 
-    sx, sy = m2px(*m.get("spawn_m", [-w_m * 0.38, 0.0]))
-    best, bd = None, 1e18
+    sx, sy = m2px(*m.get("spawn_m", [-w_m * 0.36, 0.0]))
+    best, bs = None, -1e18
     for r in range(rows):
         for c in range(cols):
-            if grid[r][c] == 0:
-                x, y = (c + 0.5) * CELL, (r + 0.5) * CELL
-                d = (x - sx) ** 2 + (y - sy) ** 2
-                if d < bd:
-                    bd, best = d, (x, y)
+            if grid[r][c] != 0:
+                continue
+            x, y = (c + 0.5) * CELL, (r + 0.5) * CELL
+            d = math.hypot(x - sx, y - sy)
+            if d > 900:
+                continue
+            openness = 0
+            for dr in range(-4, 5):
+                for dc in range(-4, 5):
+                    r2, c2 = r + dr, c + dc
+                    if 0 <= r2 < rows and 0 <= c2 < cols and grid[r2][c2] == 0:
+                        openness += 1
+            score = openness * 10 - d / 12.0
+            if score > bs:
+                bs, best = score, (x, y)
+    if best is None:
+        for r in range(rows):
+            for c in range(cols):
+                if grid[r][c] == 0:
+                    best = ((c + 0.5) * CELL, (r + 0.5) * CELL)
+                    break
+            if best:
+                break
     spawn = [round(best[0], 1), round(best[1], 1)]
 
     # Подписи: самые крупные названные объекты

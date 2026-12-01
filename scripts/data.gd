@@ -2,7 +2,7 @@ extends RefCounted
 ## Все игровые данные: герои, миссии, скины, кейсы.
 ## Чтобы поменять баланс (урон, цены, шансы) — правьте этот файл.
 
-const HERO_ORDER := ["sasha", "artem", "vitya"]
+const HERO_ORDER := ["sasha", "artem", "vitya", "oleg", "vadim"]
 
 const HEROES := {
 	"sasha": {
@@ -46,6 +46,34 @@ const HEROES := {
 		"super": "Град гранат",
 		"super_desc": "Супер «Град гранат»: шесть гранат по ближайшим врагам.",
 		"cooldown": 7.0,
+	},
+	"oleg": {
+		"name": "Олег",
+		"role": "Пулемётчик",
+		"desc": "Самый крепкий, с пулемётом. Умение «Ярость»: в 2 раза быстрее стреляет 4 секунды.",
+		"hp": 210.0,
+		"speed": 215.0,
+		"color": Color(0.36, 0.38, 0.3),
+		"vest": Color(0.22, 0.24, 0.2),
+		"weapon": {"name": "Пулемёт", "kind": "mg", "damage": 15.0, "rate": 0.08, "bullet_speed": 950.0, "spread": 0.12, "pellets": 1, "range": 620.0},
+		"ability": "Ярость",
+		"super": "Шквал огня",
+		"super_desc": "Супер «Шквал огня»: крутится и поливает огнём всё вокруг 2 секунды.",
+		"cooldown": 10.0,
+	},
+	"vadim": {
+		"name": "Вадим",
+		"role": "Разведчик-медик",
+		"desc": "Самый быстрый, с пистолетом-пулемётом. Умение «Аптечка»: лечит почти половину здоровья.",
+		"hp": 115.0,
+		"speed": 295.0,
+		"color": Color(0.46, 0.43, 0.33),
+		"vest": Color(0.3, 0.28, 0.22),
+		"weapon": {"name": "Пистолет-пулемёт", "kind": "smg", "damage": 10.0, "rate": 0.06, "bullet_speed": 900.0, "spread": 0.1, "pellets": 1, "range": 520.0},
+		"ability": "Аптечка",
+		"super": "Удар дрона",
+		"super_desc": "Супер «Удар дрона»: дрон сбрасывает 5 бомб по линии прицела.",
+		"cooldown": 12.0,
 	},
 }
 
@@ -179,6 +207,14 @@ const ITEMS := {
 	"vitya_beret": {"name": "Витя — Красный берет", "type": "hero", "hero": "vitya", "rarity": "rare", "color": Color(0.72, 0.15, 0.15)},
 	"vitya_sapper": {"name": "Витя — Сапёр", "type": "hero", "hero": "vitya", "rarity": "epic", "color": Color(0.95, 0.5, 0.1)},
 	"vitya_gold": {"name": "Витя — Легенда Измаила", "type": "hero", "hero": "vitya", "rarity": "legendary", "color": Color(0.92, 0.86, 0.3)},
+	"oleg_urban": {"name": "Олег — Городской", "type": "hero", "hero": "oleg", "rarity": "common", "color": Color(0.47, 0.5, 0.53)},
+	"oleg_night": {"name": "Олег — Ночной", "type": "hero", "hero": "oleg", "rarity": "rare", "color": Color(0.15, 0.17, 0.3)},
+	"oleg_spec": {"name": "Олег — Штурмовик", "type": "hero", "hero": "oleg", "rarity": "epic", "color": Color(0.5, 0.2, 0.18)},
+	"oleg_gold": {"name": "Олег — Легенда Измаила", "type": "hero", "hero": "oleg", "rarity": "legendary", "color": Color(0.9, 0.68, 0.18)},
+	"vadim_forest": {"name": "Вадим — Лесной", "type": "hero", "hero": "vadim", "rarity": "common", "color": Color(0.3, 0.42, 0.25)},
+	"vadim_winter": {"name": "Вадим — Зимний", "type": "hero", "hero": "vadim", "rarity": "rare", "color": Color(0.85, 0.88, 0.9)},
+	"vadim_medic": {"name": "Вадим — Медик", "type": "hero", "hero": "vadim", "rarity": "epic", "color": Color(0.25, 0.45, 0.55)},
+	"vadim_gold": {"name": "Вадим — Легенда Измаила", "type": "hero", "hero": "vadim", "rarity": "legendary", "color": Color(0.95, 0.6, 0.25)},
 	"w_black": {"name": "Оружие: Чёрный металл", "type": "weapon", "rarity": "common", "color": Color(0.1, 0.1, 0.11)},
 	"w_desert": {"name": "Оружие: Пустыня", "type": "weapon", "rarity": "common", "color": Color(0.72, 0.62, 0.42)},
 	"w_danube": {"name": "Оружие: Дунайский камуфляж", "type": "weapon", "rarity": "rare", "color": Color(0.2, 0.47, 0.58)},

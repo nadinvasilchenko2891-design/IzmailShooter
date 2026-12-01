@@ -26,15 +26,12 @@ jobs:
         run: |
           mkdir -p shots
           run() { xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 -- "$@" 2>&1 | tail -n 5; }
-          run --demo --give-all --hero=sasha --equip=g_m4,a_class4 --shot=$PWD/shots/01_menu.png --delay=2
-          run --smoke-shop --shot=$PWD/shots/02_inventar.png --delay=2
-          run --smoke-battle=5 --overview --shot=$PWD/shots/03_kiev_maidan.png --delay=3
-          run --smoke-battle=6 --overview --shot=$PWD/shots/04_lviv_rynok.png --delay=3
-          run --smoke-battle=7 --overview --shot=$PWD/shots/05_odessa_lestnica.png --delay=3
-          run --smoke-battle=8 --overview --shot=$PWD/shots/06_harkov_svobody.png --delay=3
-          run --smoke-battle=9 --overview --shot=$PWD/shots/07_kamenec.png --delay=3
-          run --smoke-battle=10 --overview --shot=$PWD/shots/08_bukovel.png --delay=3
-          run --smoke-battle=5 --autofire --shot=$PWD/shots/09_boy_m4_bronya.png --delay=6
+          run --demo --hero=oleg --shot=$PWD/shots/01_menu_oleg.png --delay=2
+          run --hero=vadim --shot=$PWD/shots/02_menu_vadim.png --delay=2
+          run --smoke-battle=0 --hero=oleg --autofire --super-at=6 --shot=$PWD/shots/03_oleg_shkval.png --delay=6.5
+          run --smoke-battle=3 --hero=vadim --autofire --super-at=6 --shot=$PWD/shots/04_vadim_dron.png --delay=6.7
+          run --smoke-battle=4 --hero=sasha --autofire --shot=$PWD/shots/05_boy_forma.png --delay=6
+          run --smoke-battle=6 --hero=artem --autofire --shot=$PWD/shots/06_boy_lviv.png --delay=6
           ls -la shots
 
       - name: Сохранить снимки в ветку screenshots

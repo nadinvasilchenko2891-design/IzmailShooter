@@ -35,7 +35,7 @@ func _ready() -> void:
 	body.add_child(left)
 	left.add_child(UI.label("Выбери героя", 26))
 	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 12)
+	cards.add_theme_constant_override("separation", 9)
 	left.add_child(cards)
 	var selected: String = Game.selected_hero()
 	for hid in D.HERO_ORDER:
@@ -99,7 +99,7 @@ func _ready() -> void:
 func _hero_card(hid: String, is_selected: bool) -> Button:
 	var h: Dictionary = D.HEROES[hid]
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(204, 230)
+	b.custom_minimum_size = Vector2(120, 196)
 	b.focus_mode = Control.FOCUS_NONE
 	UI.style_button(b, Color(0.25, 0.35, 0.55) if is_selected else Color(0.16, 0.17, 0.2), is_selected)
 	var vb := VBoxContainer.new()
@@ -108,14 +108,15 @@ func _hero_card(hid: String, is_selected: bool) -> Button:
 	b.add_child(vb)
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var pv = Preview.new()
-	pv.custom_minimum_size = Vector2(0, 120)
+	pv.custom_minimum_size = Vector2(0, 100)
 	pv.style = Game.hero_style(hid)
 	vb.add_child(pv)
-	var n := UI.label(String(h["name"]), 28)
+	var n := UI.label(String(h["name"]), 23)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(n)
-	var r := UI.label(String(h["role"]), 18, Color(0.8, 0.8, 0.8))
+	var r := UI.label(String(h["role"]), 13, Color(0.8, 0.8, 0.8))
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(r)
 	b.pressed.connect(_on_hero.bind(hid))
 	return b

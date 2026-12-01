@@ -4,15 +4,15 @@ extends CharacterBody2D
 const Soldier := preload("res://scripts/soldier.gd")
 
 const STYLES := {
-	"normal": {"vest": Color(0.16, 0.15, 0.14), "gun": Color(0.38, 0.24, 0.12), "weapon": "rifle", "head": "balaclava", "camo": false},
-	"heavy": {"vest": Color(0.1, 0.1, 0.1), "gun": Color(0.15, 0.15, 0.15), "weapon": "shotgun", "head": "balaclava", "camo": true},
-	"boss": {"vest": Color(0.28, 0.22, 0.16), "gun": Color(0.12, 0.12, 0.12), "weapon": "mg", "head": "beret", "camo": false},
+	"normal": {"vest": Color(0.3, 0.26, 0.18), "gun": Color(0.38, 0.24, 0.12), "weapon": "rifle", "head": "balaclava", "camo": true, "band": Color(0.85, 0.1, 0.1)},
+	"heavy": {"vest": Color(0.1, 0.1, 0.1), "gun": Color(0.15, 0.15, 0.15), "weapon": "shotgun", "head": "helmet_balaclava", "helmet": Color(0.14, 0.14, 0.15), "camo": true, "band": Color(0.85, 0.1, 0.1), "backpack": true},
+	"boss": {"vest": Color(0.25, 0.22, 0.15), "gun": Color(0.12, 0.12, 0.12), "weapon": "mg", "head": "beret", "camo": true, "band": Color(0.85, 0.1, 0.1), "backpack": true},
 }
 
 const KINDS := {
-	"normal": {"hp": 45.0, "speed": 150.0, "damage": 7.0, "rate": 1.1, "bullet_speed": 520.0, "range": 500.0, "pellets": 1, "spread": 0.08, "radius": 18.0, "color": Color(0.34, 0.3, 0.26), "reward": 5},
-	"heavy": {"hp": 140.0, "speed": 100.0, "damage": 6.0, "rate": 1.6, "bullet_speed": 480.0, "range": 340.0, "pellets": 4, "spread": 0.3, "radius": 24.0, "color": Color(0.27, 0.29, 0.26), "reward": 12},
-	"boss": {"hp": 1200.0, "speed": 85.0, "damage": 9.0, "rate": 0.55, "bullet_speed": 560.0, "range": 620.0, "pellets": 3, "spread": 0.22, "radius": 34.0, "color": Color(0.14, 0.14, 0.15), "reward": 100},
+	"normal": {"hp": 45.0, "speed": 150.0, "damage": 7.0, "rate": 1.1, "bullet_speed": 520.0, "range": 500.0, "pellets": 1, "spread": 0.08, "radius": 18.0, "color": Color(0.6, 0.52, 0.37), "reward": 5},
+	"heavy": {"hp": 140.0, "speed": 100.0, "damage": 6.0, "rate": 1.6, "bullet_speed": 480.0, "range": 340.0, "pellets": 4, "spread": 0.3, "radius": 24.0, "color": Color(0.24, 0.24, 0.24), "reward": 12},
+	"boss": {"hp": 1200.0, "speed": 85.0, "damage": 9.0, "rate": 0.55, "bullet_speed": 560.0, "range": 620.0, "pellets": 3, "spread": 0.22, "radius": 34.0, "color": Color(0.32, 0.34, 0.26), "reward": 100},
 }
 
 var battle

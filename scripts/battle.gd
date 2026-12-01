@@ -1068,6 +1068,15 @@ func circle_strike(center: Vector2) -> void:
 		spawn_bullet(center, center + dir * 30.0, dir * 900.0, 20.0, true, 500.0, Color(0.6, 0.9, 1.0))
 
 
+## Суперспособность Вадима: дрон сбрасывает 5 бомб по линии прицела
+func drone_strike(from: Vector2, dir: Vector2) -> void:
+	hud.show_message("УДАР ДРОНА!", 1.5)
+	for k in 5:
+		var target := from + dir * (180.0 + 140.0 * k)
+		target = Vector2(clampf(target.x, 40.0, MAP_SIZE.x - 40.0), clampf(target.y, 40.0, MAP_SIZE.y - 40.0))
+		throw_grenade_at(target + Vector2(0, -1), target, 0.35 + 0.18 * k)
+
+
 ## Приземление Артёма после суперпрыжка
 func jump_landing(center: Vector2) -> void:
 	spawn_ring(center, 210.0, Color(1.0, 0.85, 0.3), 0.45)

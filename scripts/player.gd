@@ -37,6 +37,11 @@ var style: Dictionary = {}
 
 var super_charge := 0.0  # 0..1, копится за убитых врагов
 var jump_t := 0.0  # > 0, пока Артём в суперпрыжке
+var rage_t := 0.0  # > 0, пока у Олега «Ярость»
+var storm_t := 0.0  # > 0, пока у Олега «Шквал огня»
+var storm_acc := 0.0
+var storm_angle := 0.0
+var heal_fx := 0.0
 var jump_from := Vector2.ZERO
 var jump_to := Vector2.ZERO
 
@@ -77,6 +82,16 @@ func _physics_process(delta: float) -> void:
 		_process_jump(delta)
 		queue_redraw()
 		return
+	rage_t -= delta
+	heal_fx -= delta
+	if storm_t > 0.0:
+		storm_t -= delta
+		storm_acc += delta
+		while storm_acc >= 0.025:
+			storm_acc -= 0.025
+			storm_angle += 0.45
+			aim_dir = Vector2.from_angle(storm_angle)
+			battle.spawn_bullet(global_position, global_position + aim_dir * 50.0, aim_dir * 1000.0, 18.0, true, 600.0, Color(1.0, 0.6, 0.2))
 
 	var mv := move_input
 	var kb := Vector2(
@@ -118,7 +133,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _shoot() -> void:
-	fire_cd = float(weapon["rate"])
+	fire_cd = float(weapon["rate"]) * (0.5 if rage_t > 0.0 else 1.0)
 	var spread := float(weapon["spread"])
 	for i in int(weapon["pellets"]):
 		var ang := aim_dir.angle() + randf_range(-spread, spread)
@@ -139,14 +154,20 @@ func use_ability() -> void:
 			battle.start_slow(4.0)
 		"vitya":
 			battle.throw_grenade(global_position, aim_dir)
-
+		"oleg":
+			rage_t = 4.0
+			battle.hud.show_message("ЯРОСТЬ!", 1.0)
+		"vadim":
+			hp = minf(max_hp, hp + max_hp * 0.45)
+			heal_fx = 0.8
+			battle.hud.show_message("Аптечка", 1.0)
 
 func add_super(amount: float) -> void:
 	super_charge = minf(1.0, super_charge + amount)
 
 
 func super_ready() -> bool:
-	return super_charge >= 1.0 and not dead and jump_t <= 0.0
+	return super_charge >= 1.0 and not dead and jump_t <= 0.0 and storm_t <= 0.0
 
 
 ## Суперспособность: Саша — круговой удар, Артём — суперпрыжок, Витя — град гранат
@@ -162,6 +183,13 @@ func use_super() -> void:
 			_start_jump()
 		"vitya":
 			battle.grenade_barrage(global_position, aim_dir)
+		"oleg":
+			storm_t = 2.0
+			storm_angle = aim_dir.angle()
+			invuln = maxf(invuln, 0.6)
+			battle.hud.show_message("ШКВАЛ ОГНЯ!", 1.5)
+		"vadim":
+			battle.drone_strike(global_position, aim_dir)
 
 
 func _start_jump() -> void:
@@ -228,6 +256,12 @@ func _draw() -> void:
 		draw_arc(to_local(jump_to), 34.0, 0.0, TAU, 32, Color(1.0, 0.85, 0.3, 0.8), 3.0)
 	if super_ready():
 		draw_arc(Vector2.ZERO, radius + 22.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.2, 0.7), 3.0)
+	if rage_t > 0.0:
+		draw_arc(Vector2.ZERO, radius + 16.0, 0.0, TAU, 40, Color(1.0, 0.3, 0.1, 0.8), 4.0)
+	if heal_fx > 0.0:
+		draw_circle(Vector2.ZERO, radius + 18.0, Color(0.3, 1.0, 0.4, 0.3 * heal_fx))
+		draw_line(Vector2(-10, -radius - 30), Vector2(10, -radius - 30), Color(0.2, 0.9, 0.3), 5.0)
+		draw_line(Vector2(0, -radius - 40), Vector2(0, -radius - 20), Color(0.2, 0.9, 0.3), 5.0)
 	Soldier.draw(self, Vector2.ZERO, aim_dir.angle(), sc, walk, style, hurt_flash > 0.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(-60, -radius - 18), String(hero["name"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color.WHITE)

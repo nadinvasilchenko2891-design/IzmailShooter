@@ -160,6 +160,8 @@ func hero_style(hid: String) -> Dictionary:
 		"weapon": w["kind"],
 		"head": "helmet",
 		"camo": true,
+		"band": Color(1.0, 0.85, 0.1),
+		"backpack": true,
 	}
 
 

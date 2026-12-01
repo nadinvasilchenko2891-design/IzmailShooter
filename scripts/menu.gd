@@ -19,10 +19,10 @@ func _ready() -> void:
 	# Верхняя полоса: название и валюта
 	var top := HBoxContainer.new()
 	root.add_child(top)
-	var title := UI.label("ИЗМАИЛ: ПОСЛЕДНИЙ РУБЕЖ", 38, Color(1.0, 0.8, 0.25))
+	var title := UI.label("ИЗМАИЛ: ПОСЛЕДНИЙ РУБЕЖ", 32, Color(1.0, 0.8, 0.25))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
-	top.add_child(UI.label("Монеты: %d    Кристаллы: %d" % [Game.coins(), Game.crystals()], 24, Color(1.0, 0.9, 0.5)))
+	top.add_child(UI.label("Монеты: %d    Кристаллы: %d" % [Game.coins(), Game.crystals()], 21, Color(1.0, 0.9, 0.5)))
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL

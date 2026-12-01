@@ -29,5 +29,6 @@ func _draw() -> void:
 		draw_rect(rect, body_color.darkened(0.5), false, 3.0)
 		draw_rect(Rect2(c - Vector2(r * 0.25, r * 0.05), Vector2(r * 0.5, r * 0.5)), Color(1.0, 0.85, 0.3))
 		return
-	var sc := minf(size.x, size.y) / 44.0
-	Soldier.draw(self, c - Vector2(8, 0) * sc, 0.0, sc, 0.6, style)
+	# Фигура с оружием занимает примерно от -17 до +42 по ширине и ±19 по высоте
+	var sc := minf(size.x / 64.0, size.y / 44.0)
+	Soldier.draw(self, c - Vector2(12, 0) * sc, 0.0, sc, 0.6, style)

@@ -1,9 +1,12 @@
 extends Control
 ## Рисует героя или кейс в меню.
 
+const Soldier := preload("res://scripts/soldier.gd")
+
 var mode := "hero"
 var body_color := Color.WHITE
 var gun_color := Color(0.3, 0.3, 0.3)
+var style: Dictionary = {}
 
 
 func _ready() -> void:
@@ -26,8 +29,5 @@ func _draw() -> void:
 		draw_rect(rect, body_color.darkened(0.5), false, 3.0)
 		draw_rect(Rect2(c - Vector2(r * 0.25, r * 0.05), Vector2(r * 0.5, r * 0.5)), Color(1.0, 0.85, 0.3))
 		return
-	draw_circle(c + Vector2(4, 6), r, Color(0, 0, 0, 0.3))
-	draw_line(c + Vector2(r * 0.3, 0), c + Vector2(r * 1.75, 0), gun_color, r * 0.4)
-	draw_circle(c, r, body_color)
-	draw_arc(c, r, 0.0, TAU, 40, body_color.darkened(0.5), 3.0)
-	draw_circle(c + Vector2(r * 0.35, 0), r * 0.25, body_color.darkened(0.3))
+	var sc := minf(size.x, size.y) / 44.0
+	Soldier.draw(self, c - Vector2(8, 0) * sc, 0.0, sc, 0.6, style)

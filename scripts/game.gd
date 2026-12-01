@@ -111,6 +111,20 @@ func weapon_color(hid: String) -> Color:
 	return D.DEFAULT_WEAPON_COLOR
 
 
+## Внешний вид солдата-героя для рисования
+func hero_style(hid: String) -> Dictionary:
+	var h: Dictionary = D.HEROES[hid]
+	var w: Dictionary = h["weapon"]
+	return {
+		"uniform": hero_color(hid),
+		"vest": h["vest"],
+		"gun": weapon_color(hid),
+		"weapon": w["kind"],
+		"head": "helmet",
+		"camo": true,
+	}
+
+
 func is_equipped(item_id: String) -> bool:
 	var it: Dictionary = D.ITEMS[item_id]
 	if it["type"] == "hero":

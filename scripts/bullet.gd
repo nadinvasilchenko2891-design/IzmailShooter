@@ -46,5 +46,6 @@ func _on_body_entered(body: Node) -> void:
 
 func _draw() -> void:
 	var back := -velocity.normalized() * 16.0
-	draw_line(back, Vector2.ZERO, Color(color, 0.6), 4.0)
-	draw_circle(Vector2.ZERO, 4.0, color)
+	draw_line(back * 1.6, Vector2.ZERO, Color(color, 0.5), 5.0)
+	draw_line(back, Vector2.ZERO, Color(1, 1, 1, 0.8), 2.0)
+	draw_circle(Vector2.ZERO, 3.5, color)

@@ -2,6 +2,8 @@ extends CharacterBody2D
 ## Герой под управлением игрока.
 
 const D := preload("res://scripts/data.gd")
+const Soldier := preload("res://scripts/soldier.gd")
+const SCALE := 1.2
 
 var battle
 var hero_id := "sasha"
@@ -27,6 +29,8 @@ var dash_dir := Vector2.RIGHT
 var hurt_flash := 0.0
 var since_hit := 10.0
 var dead := false
+var walk := 0.0
+var style: Dictionary = {}
 
 
 func _ready() -> void:
@@ -37,6 +41,7 @@ func _ready() -> void:
 	speed = float(hero["speed"])
 	body_color = Game.hero_color(hero_id)
 	gun_color = Game.weapon_color(hero_id)
+	style = Game.hero_style(hero_id)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 2
 	collision_mask = 1 | 4 | 8
@@ -71,6 +76,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = mv * speed
 	move_and_slide()
+	walk += velocity.length() * delta * 0.06
 
 	var aiming := false
 	if aim_input.length() > 0.25:
@@ -100,7 +106,7 @@ func _shoot() -> void:
 	for i in int(weapon["pellets"]):
 		var ang := aim_dir.angle() + randf_range(-spread, spread)
 		var dir := Vector2.from_angle(ang)
-		battle.spawn_bullet(global_position + dir * 32.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), gun_color.lightened(0.5))
+		battle.spawn_bullet(global_position + dir * 46.0, dir * float(weapon["bullet_speed"]), float(weapon["damage"]), true, float(weapon["range"]), Color(1.0, 0.9, 0.35))
 
 
 func use_ability() -> void:
@@ -132,16 +138,14 @@ func take_damage(amount: float) -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2(4, 6), radius + 2.0, Color(0, 0, 0, 0.3))
 	if dead:
-		draw_circle(Vector2.ZERO, radius, body_color.darkened(0.6))
+		var dead_style := style.duplicate()
+		dead_style["uniform"] = body_color.darkened(0.5)
+		Soldier.draw(self, Vector2.ZERO, aim_dir.angle(), SCALE, 0.0, dead_style)
 		return
-	var col := body_color if hurt_flash <= 0.0 else Color(1.0, 0.45, 0.45)
-	draw_line(aim_dir * 8.0, aim_dir * 40.0, gun_color, 10.0)
-	draw_circle(Vector2.ZERO, radius, col)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, col.darkened(0.5), 3.0)
-	draw_circle(aim_dir * 7.0, 7.0, col.darkened(0.3))
 	if invuln > 0.0:
-		draw_arc(Vector2.ZERO, radius + 10.0, 0.0, TAU, 32, Color(0.5, 0.85, 1.0, 0.9), 4.0)
+		draw_circle(Vector2.ZERO, radius + 14.0, Color(0.5, 0.85, 1.0, 0.18))
+		draw_arc(Vector2.ZERO, radius + 14.0, 0.0, TAU, 40, Color(0.5, 0.85, 1.0, 0.9), 4.0)
+	Soldier.draw(self, Vector2.ZERO, aim_dir.angle(), SCALE, walk, style, hurt_flash > 0.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(-60, -radius - 12), String(hero["name"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color.WHITE)
+	draw_string(font, Vector2(-60, -radius - 18), String(hero["name"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color.WHITE)

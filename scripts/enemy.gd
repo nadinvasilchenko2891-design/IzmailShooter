@@ -1,10 +1,18 @@
 extends CharacterBody2D
 ## Террорист. Подходит к игроку, держит дистанцию, стреляет, когда видит цель.
 
+const Soldier := preload("res://scripts/soldier.gd")
+
+const STYLES := {
+	"normal": {"vest": Color(0.16, 0.15, 0.14), "gun": Color(0.38, 0.24, 0.12), "weapon": "rifle", "head": "balaclava", "camo": false},
+	"heavy": {"vest": Color(0.1, 0.1, 0.1), "gun": Color(0.15, 0.15, 0.15), "weapon": "shotgun", "head": "balaclava", "camo": true},
+	"boss": {"vest": Color(0.28, 0.22, 0.16), "gun": Color(0.12, 0.12, 0.12), "weapon": "mg", "head": "beret", "camo": false},
+}
+
 const KINDS := {
-	"normal": {"hp": 45.0, "speed": 150.0, "damage": 7.0, "rate": 1.1, "bullet_speed": 520.0, "range": 500.0, "pellets": 1, "spread": 0.08, "radius": 18.0, "color": Color(0.48, 0.4, 0.3), "reward": 5},
-	"heavy": {"hp": 140.0, "speed": 100.0, "damage": 6.0, "rate": 1.6, "bullet_speed": 480.0, "range": 340.0, "pellets": 4, "spread": 0.3, "radius": 24.0, "color": Color(0.3, 0.33, 0.3), "reward": 12},
-	"boss": {"hp": 1200.0, "speed": 85.0, "damage": 9.0, "rate": 0.55, "bullet_speed": 560.0, "range": 620.0, "pellets": 3, "spread": 0.22, "radius": 34.0, "color": Color(0.15, 0.15, 0.15), "reward": 100},
+	"normal": {"hp": 45.0, "speed": 150.0, "damage": 7.0, "rate": 1.1, "bullet_speed": 520.0, "range": 500.0, "pellets": 1, "spread": 0.08, "radius": 18.0, "color": Color(0.34, 0.3, 0.26), "reward": 5},
+	"heavy": {"hp": 140.0, "speed": 100.0, "damage": 6.0, "rate": 1.6, "bullet_speed": 480.0, "range": 340.0, "pellets": 4, "spread": 0.3, "radius": 24.0, "color": Color(0.27, 0.29, 0.26), "reward": 12},
+	"boss": {"hp": 1200.0, "speed": 85.0, "damage": 9.0, "rate": 0.55, "bullet_speed": 560.0, "range": 620.0, "pellets": 3, "spread": 0.22, "radius": 34.0, "color": Color(0.14, 0.14, 0.15), "reward": 100},
 }
 
 var battle
@@ -30,6 +38,8 @@ var strafe := 1.0
 var strafe_timer := 0.0
 var facing := Vector2.LEFT
 var dead := false
+var walk := 0.0
+var style: Dictionary = {}
 
 
 func _ready() -> void:
@@ -46,6 +56,9 @@ func _ready() -> void:
 	radius = float(k["radius"])
 	color = k["color"]
 	reward = int(k["reward"])
+	var st: Dictionary = STYLES[kind]
+	style = st.duplicate()
+	style["uniform"] = color
 	fire_cd = randf_range(0.8, 1.8)
 	add_to_group("enemies")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -90,6 +103,7 @@ func _physics_process(delta: float) -> void:
 		mv = dir.orthogonal() * strafe * 0.6
 	velocity = mv * speed * ts
 	move_and_slide()
+	walk += velocity.length() * delta * 0.06
 	if not sees and get_slide_collision_count() > 0:
 		# Упёрся в стену — обходим сбоку
 		velocity = dir.orthogonal() * strafe * speed * ts
@@ -104,7 +118,7 @@ func _physics_process(delta: float) -> void:
 func _shoot(dir: Vector2) -> void:
 	for i in pellets:
 		var shot_dir := dir.rotated(randf_range(-spread, spread))
-		battle.spawn_bullet(global_position + shot_dir * (radius + 10.0), shot_dir * bullet_speed, damage, false, attack_range * 1.3, Color(1.0, 0.5, 0.3))
+		battle.spawn_bullet(global_position + shot_dir * (radius * 2.2), shot_dir * bullet_speed, damage, false, attack_range * 1.3, Color(1.0, 0.5, 0.3))
 
 
 func take_damage(amount: float) -> void:
@@ -119,16 +133,10 @@ func take_damage(amount: float) -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2(4, 6), radius + 2.0, Color(0, 0, 0, 0.3))
-	var col := color if hurt_flash <= 0.0 else Color(1, 1, 1)
-	draw_line(facing * 6.0, facing * (radius + 22.0), Color(0.12, 0.12, 0.12), 8.0 if kind != "boss" else 12.0)
-	draw_circle(Vector2.ZERO, radius, col)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(0.75, 0.1, 0.1), 3.0)
-	# балаклава
-	draw_circle(facing * (radius * 0.3), radius * 0.45, Color(0.08, 0.08, 0.08))
+	Soldier.draw(self, Vector2.ZERO, facing.angle(), radius / 17.0, walk, style, hurt_flash > 0.0)
 	if hp < max_hp:
 		var w := radius * 2.2
-		draw_rect(Rect2(-w / 2.0, -radius - 14.0, w, 6), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-w / 2.0, -radius - 14.0, w * clampf(hp / max_hp, 0.0, 1.0), 6), Color(0.9, 0.2, 0.2))
+		draw_rect(Rect2(-w / 2.0, -radius - 16.0, w, 6), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-w / 2.0, -radius - 16.0, w * clampf(hp / max_hp, 0.0, 1.0), 6), Color(0.9, 0.2, 0.2))
 	if kind == "boss":
-		draw_string(ThemeDB.fallback_font, Vector2(-80, -radius - 22.0), "ГЛАВАРЬ", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, Color(1.0, 0.4, 0.3))
+		draw_string(ThemeDB.fallback_font, Vector2(-80, -radius - 24.0), "ГЛАВАРЬ", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, Color(1.0, 0.4, 0.3))

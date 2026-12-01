@@ -104,8 +104,7 @@ func _hero_card(hid: String, is_selected: bool) -> Button:
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var pv = Preview.new()
 	pv.custom_minimum_size = Vector2(0, 120)
-	pv.body_color = Game.hero_color(hid)
-	pv.gun_color = Game.weapon_color(hid)
+	pv.style = Game.hero_style(hid)
 	vb.add_child(pv)
 	var n := UI.label(String(h["name"]), 28)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

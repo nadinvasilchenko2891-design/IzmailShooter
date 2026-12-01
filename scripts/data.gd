@@ -11,8 +11,9 @@ const HEROES := {
 		"desc": "Много здоровья, быстрый автомат. Умение «Рывок»: резкий бросок вперёд и щит на 1 секунду.",
 		"hp": 160.0,
 		"speed": 260.0,
-		"color": Color(0.2, 0.5, 0.9),
-		"weapon": {"name": "Автомат", "damage": 14.0, "rate": 0.11, "bullet_speed": 950.0, "spread": 0.07, "pellets": 1, "range": 650.0},
+		"color": Color(0.4, 0.45, 0.3),
+		"vest": Color(0.25, 0.28, 0.2),
+		"weapon": {"name": "Автомат", "kind": "rifle", "damage": 14.0, "rate": 0.11, "bullet_speed": 950.0, "spread": 0.07, "pellets": 1, "range": 650.0},
 		"ability": "Рывок",
 		"cooldown": 6.0,
 	},
@@ -22,8 +23,9 @@ const HEROES := {
 		"desc": "Мощная винтовка, бьёт далеко. Умение «Фокус»: враги и их пули замедляются на 4 секунды.",
 		"hp": 100.0,
 		"speed": 240.0,
-		"color": Color(0.25, 0.6, 0.35),
-		"weapon": {"name": "Снайперская винтовка", "damage": 75.0, "rate": 0.7, "bullet_speed": 1700.0, "spread": 0.0, "pellets": 1, "range": 1100.0},
+		"color": Color(0.27, 0.36, 0.24),
+		"vest": Color(0.2, 0.24, 0.18),
+		"weapon": {"name": "Снайперская винтовка", "kind": "sniper", "damage": 75.0, "rate": 0.7, "bullet_speed": 1700.0, "spread": 0.0, "pellets": 1, "range": 1100.0},
 		"ability": "Фокус",
 		"cooldown": 12.0,
 	},
@@ -33,14 +35,15 @@ const HEROES := {
 		"desc": "Дробовик для ближнего боя. Умение «Граната»: бросок гранаты, которая наносит урон всем рядом.",
 		"hp": 130.0,
 		"speed": 250.0,
-		"color": Color(0.8, 0.45, 0.2),
-		"weapon": {"name": "Дробовик", "damage": 12.0, "rate": 0.6, "bullet_speed": 850.0, "spread": 0.32, "pellets": 6, "range": 420.0},
+		"color": Color(0.6, 0.54, 0.38),
+		"vest": Color(0.36, 0.31, 0.22),
+		"weapon": {"name": "Дробовик", "kind": "shotgun", "damage": 12.0, "rate": 0.6, "bullet_speed": 850.0, "spread": 0.32, "pellets": 6, "range": 420.0},
 		"ability": "Граната",
 		"cooldown": 7.0,
 	},
 }
 
-const DEFAULT_WEAPON_COLOR := Color(0.28, 0.28, 0.3)
+const DEFAULT_WEAPON_COLOR := Color(0.2, 0.2, 0.21)
 
 ## waves: каждая волна = [обычные, тяжёлые, главари]
 const MISSIONS := [
@@ -130,14 +133,14 @@ const CASE_ORDER := ["basic", "elite"]
 const CASES := {
 	"basic": {
 		"name": "Обычный кейс",
-		"price": 100,
+		"price": 300,
 		"currency": "coins",
 		"color": Color(0.45, 0.35, 0.22),
 		"odds": {"common": 0.70, "rare": 0.24, "epic": 0.05, "legendary": 0.01},
 	},
 	"elite": {
 		"name": "Элитный кейс",
-		"price": 10,
+		"price": 30,
 		"currency": "crystals",
 		"color": Color(0.45, 0.25, 0.7),
 		"odds": {"common": 0.0, "rare": 0.60, "epic": 0.30, "legendary": 0.10},

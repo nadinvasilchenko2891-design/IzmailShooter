@@ -79,20 +79,24 @@ func _ready() -> void:
 		var done: bool = Game.is_mission_done(i)
 		var txt: String = "%d. %s" % [i + 1, mis["name"]]
 		if done:
-			txt += "    [пройдена]"
+			txt = "✓ " + txt
 		elif not unlocked:
-			txt += "    [закрыто]"
+			txt += "  (закрыто)"
 		var color := Color(0.22, 0.3, 0.42)
 		if done:
 			color = Color(0.2, 0.45, 0.3)
 		var b := UI.button(txt, 24, Vector2(0, 68), color)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.custom_minimum_size = Vector2(200, 68)
 		b.disabled = not unlocked
 		b.pressed.connect(_on_mission.bind(i))
 		list.add_child(b)
 		var desc_text: String = "%s  Награда: %d монет, %d кристаллов (первый раз)" % [mis["desc"], int(mis["reward"]), int(mis["crystals"])]
 		var d := UI.label(desc_text, 15, Color(0.65, 0.67, 0.7))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(200, 0)
 		list.add_child(d)
 
 

@@ -43,7 +43,12 @@ func _ready() -> void:
 
 	var h: Dictionary = D.HEROES[selected]
 	var w: Dictionary = h["weapon"]
-	var info_text: String = "%s — %s\n%s\n%s\nЗдоровье: %d    Оружие: %s" % [h["name"], h["role"], h["desc"], h["super_desc"], int(h["hp"]), w["name"]]
+	var gw: Dictionary = Game.hero_weapon(selected)
+	var ga: Dictionary = Game.hero_armor(selected)
+	var armor_text: String = "нет"
+	if String(ga["name"]) != "":
+		armor_text = "%s (защита %d%%)" % [ga["name"], int(float(ga["defense"]) * 100.0)]
+	var info_text: String = "%s — %s\n%s\n%s\nЗдоровье: %d    Оружие: %s\nБроня: %s" % [h["name"], h["role"], h["desc"], h["super_desc"], int(float(h["hp"]) + float(ga["hp"])), gw["name"], armor_text]
 	var info := UI.label(info_text, 19, Color(0.85, 0.87, 0.9))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(636, 0)

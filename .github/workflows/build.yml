@@ -34,17 +34,18 @@ jobs:
       - name: Импорт проекта
         run: godot --headless --import 2>&1 | tail -n 30 || true
 
-      - name: Проверка кода (меню, кейсы и все 5 боёв)
+      - name: Проверка кода (меню, кейсы и все бои)
         run: |
           godot --headless --quit-after 300 2>&1 | tee check.log
           godot --headless --quit-after 300 -- --smoke-shop 2>&1 | tee -a check.log
-          for i in 0 1 2 3 4; do
+          for i in 0 1 2 3 4 5 6 7 8 9 10; do
             godot --headless --quit-after 900 -- --smoke-battle=$i 2>&1 | tee -a check.log
           done
           for h in sasha artem vitya; do
             godot --headless --quit-after 900 -- --smoke-battle=4 --hero=$h --autofire --super-at=6 2>&1 | tee -a check.log
           done
           godot --headless --quit-after 300 -- --demo --smoke-shop --open-case=legend 2>&1 | tee -a check.log
+          godot --headless --quit-after 600 -- --give-all --hero=sasha --equip=g_pkm,a_assault --smoke-battle=10 --autofire 2>&1 | tee -a check.log
           if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Invalid call|Invalid access|Invalid get|Invalid set" check.log; then
             echo "::error::В коде игры есть ошибки — смотри лог выше"
             exit 1

@@ -26,14 +26,15 @@ jobs:
         run: |
           mkdir -p shots
           run() { xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 -- "$@" 2>&1 | tail -n 5; }
-          run --demo --shot=$PWD/shots/1_menu.png --delay=2
-          run --smoke-shop --open-case=legend --shot=$PWD/shots/2_cases.png --delay=4
-          run --smoke-battle=3 --overview --shot=$PWD/shots/3_port_karta.png --delay=3
-          run --smoke-battle=4 --overview --shot=$PWD/shots/4_krepost_karta.png --delay=3
-          run --smoke-battle=4 --hero=sasha --autofire --super-at=6 --shot=$PWD/shots/5_sasha_krugovoy_udar.png --delay=6.15
-          run --smoke-battle=0 --hero=vitya --autofire --super-at=5 --shot=$PWD/shots/6_vitya_grad_granat.png --delay=5.4
-          run --smoke-battle=2 --hero=artem --autofire --super-at=5 --shot=$PWD/shots/7_artem_superpryzhok.png --delay=5.35
-          run --smoke-battle=1 --overview --shot=$PWD/shots/8_rynok_karta.png --delay=3
+          run --demo --give-all --hero=sasha --equip=g_m4,a_class4 --shot=$PWD/shots/01_menu.png --delay=2
+          run --smoke-shop --shot=$PWD/shots/02_inventar.png --delay=2
+          run --smoke-battle=5 --overview --shot=$PWD/shots/03_kiev_maidan.png --delay=3
+          run --smoke-battle=6 --overview --shot=$PWD/shots/04_lviv_rynok.png --delay=3
+          run --smoke-battle=7 --overview --shot=$PWD/shots/05_odessa_lestnica.png --delay=3
+          run --smoke-battle=8 --overview --shot=$PWD/shots/06_harkov_svobody.png --delay=3
+          run --smoke-battle=9 --overview --shot=$PWD/shots/07_kamenec.png --delay=3
+          run --smoke-battle=10 --overview --shot=$PWD/shots/08_bukovel.png --delay=3
+          run --smoke-battle=5 --autofire --shot=$PWD/shots/09_boy_m4_bronya.png --delay=6
           ls -la shots
 
       - name: Сохранить снимки в ветку screenshots

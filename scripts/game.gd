@@ -14,7 +14,7 @@ func _ready() -> void:
 func _defaults() -> Dictionary:
 	var eq := {}
 	for hid in D.HERO_ORDER:
-		eq[hid] = {"hero": "", "weapon": ""}
+		eq[hid] = {"hero": "", "weapon": "", "gun": "", "armor": ""}
 	return {
 		"coins": 150,
 		"crystals": 10,
@@ -46,6 +46,10 @@ func load_game() -> void:
 	for hid in D.HERO_ORDER:
 		if not eq.has(hid) or typeof(eq[hid]) != TYPE_DICTIONARY:
 			eq[hid] = {"hero": "", "weapon": ""}
+		var slot: Dictionary = eq[hid]
+		for key in ["hero", "weapon", "gun", "armor"]:
+			if not slot.has(key):
+				slot[key] = ""
 	if not D.HEROES.has(data["selected_hero"]):
 		data["selected_hero"] = "sasha"
 
@@ -111,14 +115,48 @@ func weapon_color(hid: String) -> Color:
 	return D.DEFAULT_WEAPON_COLOR
 
 
+func _equipped_item(hid: String, slot_name: String) -> Dictionary:
+	var id: String = String(_equipped_slot(hid).get(slot_name, ""))
+	if id != "" and D.ITEMS.has(id) and id in owned():
+		return D.ITEMS[id]
+	return {}
+
+
+## Оружие героя: из кейса, если надето, иначе родное
+func hero_weapon(hid: String) -> Dictionary:
+	var g := _equipped_item(hid, "gun")
+	if not g.is_empty():
+		return g["stats"]
+	return D.HEROES[hid]["weapon"]
+
+
+## Броня героя: {"name", "hp", "defense"}
+func hero_armor(hid: String) -> Dictionary:
+	var a := _equipped_item(hid, "armor")
+	if not a.is_empty():
+		return {"name": a["name"], "hp": float(a["hp"]), "defense": float(a["defense"])}
+	return {"name": "", "hp": 0.0, "defense": 0.0}
+
+
 ## Внешний вид солдата-героя для рисования
 func hero_style(hid: String) -> Dictionary:
 	var h: Dictionary = D.HEROES[hid]
-	var w: Dictionary = h["weapon"]
+	var w := hero_weapon(hid)
+	var vest: Color = h["vest"]
+	var helmet: Color = hero_color(hid).darkened(0.15)
+	var a := _equipped_item(hid, "armor")
+	if not a.is_empty():
+		vest = a["color"]
+		helmet = vest.lightened(0.1)
+	var gun_col := weapon_color(hid)
+	var g := _equipped_item(hid, "gun")
+	if not g.is_empty() and String(_equipped_slot(hid).get("weapon", "")) == "":
+		gun_col = g["color"]
 	return {
 		"uniform": hero_color(hid),
-		"vest": h["vest"],
-		"gun": weapon_color(hid),
+		"vest": vest,
+		"helmet": helmet,
+		"gun": gun_col,
 		"weapon": w["kind"],
 		"head": "helmet",
 		"camo": true,
@@ -129,7 +167,7 @@ func is_equipped(item_id: String) -> bool:
 	var it: Dictionary = D.ITEMS[item_id]
 	if it["type"] == "hero":
 		return String(_equipped_slot(String(it["hero"])).get("hero", "")) == item_id
-	return String(_equipped_slot(selected_hero()).get("weapon", "")) == item_id
+	return String(_equipped_slot(selected_hero()).get(String(it["type"]), "")) == item_id
 
 
 ## Надеть или снять скин. Скин оружия надевается на выбранного героя.
@@ -142,7 +180,8 @@ func toggle_equip(item_id: String) -> void:
 		slot["hero"] = "" if slot.get("hero", "") == item_id else item_id
 	else:
 		var slot := _equipped_slot(selected_hero())
-		slot["weapon"] = "" if slot.get("weapon", "") == item_id else item_id
+		var key: String = it["type"]
+		slot[key] = "" if slot.get(key, "") == item_id else item_id
 	save_game()
 
 

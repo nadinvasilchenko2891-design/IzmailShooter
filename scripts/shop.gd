@@ -128,7 +128,7 @@ func _case_card(cid: String) -> Control:
 func _refresh() -> void:
 	currency_label.text = "Монеты: %d    Кристаллы: %d" % [Game.coins(), Game.crystals()]
 	var hero_name: String = D.HEROES[Game.selected_hero()]["name"]
-	hint_label.text = "Скин героя надевается на своего героя. Скин оружия — на выбранного героя (%s)." % hero_name
+	hint_label.text = "Скин героя — на своего героя. Оружие, броня и скины оружия — на выбранного героя (%s)." % hero_name
 	for ch in inv_list.get_children():
 		ch.queue_free()
 	var items: Array = Game.owned().duplicate()
@@ -161,8 +161,16 @@ func _item_row(iid: String) -> Control:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(vb)
 	vb.add_child(UI.label(String(it["name"]), 20, D.RARITY_COLORS[rarity]))
-	var kind := "скин героя" if it["type"] == "hero" else "скин оружия"
-	vb.add_child(UI.label("%s • %s" % [D.RARITY_NAMES[rarity], kind], 15, Color(0.65, 0.67, 0.7)))
+	var kind: String = D.TYPE_NAMES[it["type"]]
+	var info: String = "%s • %s" % [D.RARITY_NAMES[rarity], kind]
+	if it["type"] == "gun":
+		var st: Dictionary = it["stats"]
+		info += " • урон %d, выстрелов/сек %.1f, дальность %d" % [int(float(st["damage"]) * int(st["pellets"])), 1.0 / float(st["rate"]), int(st["range"])]
+	elif it["type"] == "armor":
+		info += " • +%d здоровья, защита %d%%" % [int(it["hp"]), int(float(it["defense"]) * 100.0)]
+	var info_label := UI.label(info, 15, Color(0.65, 0.67, 0.7))
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(info_label)
 	var equipped: bool = Game.is_equipped(iid)
 	var btn := UI.button("Снять" if equipped else "Надеть", 20, Vector2(140, 52), Color(0.35, 0.35, 0.38) if equipped else Color(0.22, 0.4, 0.62))
 	btn.pressed.connect(_on_equip.bind(iid))

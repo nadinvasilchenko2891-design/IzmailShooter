@@ -141,15 +141,8 @@ func _build_map() -> void:
 			shore = h - 260.0
 			water.append(Rect2(0, shore, w, h - shore))
 			# Корабль у причала
-			var sx := 900.0
-			var sy := shore + 25.0
-			var sw := 1150.0
-			var sh := 190.0
-			var hull := PackedVector2Array([
-				Vector2(sx, sy), Vector2(sx + sw - 170, sy), Vector2(sx + sw, sy + sh / 2.0),
-				Vector2(sx + sw - 170, sy + sh), Vector2(sx, sy + sh)])
-			obstacles.append({"rect": Rect2(sx, sy, sw, sh), "color": Color(0.6, 0.16, 0.14), "kind": "ship", "poly": hull})
-			reserved.append(Rect2(sx - 60, shore - 80, sw + 120, 80))
+			_add_ship(900.0, shore + 25.0, 1150.0, 190.0, Color(0.6, 0.16, 0.14), "ИЗМАИЛ")
+			reserved.append(Rect2(840, shore - 80, 1270, 80))
 			var cont_colors := [Color(0.7, 0.25, 0.2), Color(0.2, 0.4, 0.7), Color(0.25, 0.55, 0.35), Color(0.8, 0.55, 0.15)]
 			var cx := 480.0
 			while cx < w - 220:
@@ -192,6 +185,138 @@ func _build_map() -> void:
 			for i in 14:
 				var r := Rect2(rng.randf_range(l + 140, r_edge - 260), rng.randf_range(t + 140, b - 160), rng.randf_range(60, 130), rng.randf_range(50, 110))
 				_try_add(r, Color(0.55, 0.5, 0.43), "ruin")
+		"maidan":
+			ground_color = Color(0.63, 0.62, 0.59)
+			var hc := [Color(0.84, 0.77, 0.62), Color(0.76, 0.7, 0.58), Color(0.86, 0.82, 0.72)]
+			var bx := 0.0
+			while bx < w:
+				var bw := rng.randf_range(260, 360)
+				_add_obstacle(Rect2(bx, 0, bw - 30, 120), hc[rng.randi() % hc.size()], "building")
+				bx += bw
+			var cars := [Color(0.8, 0.2, 0.2), Color(0.92, 0.92, 0.92), Color(0.2, 0.3, 0.65), Color(0.15, 0.15, 0.15), Color(0.85, 0.75, 0.2)]
+			for i in 9:
+				_try_add(Rect2(rng.randf_range(450, w - 200), rng.randf_range(200, 300), 110, 52), cars[rng.randi() % cars.size()], "car")
+			plaza = Rect2(1050, 640, 500, 500)
+			var pc := plaza.get_center()
+			_add_obstacle(Rect2(pc - Vector2(45, 45), Vector2(90, 90)), Color(0.92, 0.92, 0.9), "column")
+			_add_obstacle(Rect2(800, 560, 170, 170), Color(0.75, 0.75, 0.72), "fountain")
+			_add_obstacle(Rect2(1630, 560, 170, 170), Color(0.75, 0.75, 0.72), "fountain")
+			_add_obstacle(Rect2(860, 1180, 130, 130), Color(0.6, 0.8, 0.9), "dome")
+			_add_obstacle(Rect2(1610, 1180, 130, 130), Color(0.6, 0.8, 0.9), "dome")
+			reserved.append(plaza)
+			for i in 12:
+				_try_add(Rect2(rng.randf_range(450, w - 150), rng.randf_range(450, h - 150), 70, 70), Color(0.25, 0.45, 0.22), "tree")
+			for i in 4:
+				_try_add(Rect2(rng.randf_range(450, w - 200), rng.randf_range(450, h - 150), 120, 80), Color(0.25, 0.5, 0.75), "kiosk")
+		"lviv":
+			ground_color = Color(0.6, 0.55, 0.48)
+			var facades := [Color(0.86, 0.7, 0.45), Color(0.72, 0.45, 0.4), Color(0.55, 0.66, 0.55), Color(0.82, 0.6, 0.55), Color(0.6, 0.6, 0.76)]
+			var x := 450.0
+			while x < w - 200:
+				var bw := rng.randf_range(150, 220)
+				if rng.randf() < 0.85:
+					_add_obstacle(Rect2(x, 0, bw - 14, 180), facades[rng.randi() % facades.size()], "building")
+				if rng.randf() < 0.85:
+					_add_obstacle(Rect2(x, h - 180, bw - 14, 180), facades[rng.randi() % facades.size()], "building")
+				x += bw
+			var y := 0.0
+			while y < h:
+				var bh := rng.randf_range(160, 230)
+				if rng.randf() < 0.8:
+					_add_obstacle(Rect2(w - 190, y, 190, bh - 14), facades[rng.randi() % facades.size()], "building")
+				y += bh
+			plaza = Rect2(1050, 560, 480, 460)
+			_add_obstacle(plaza, Color(0.9, 0.86, 0.74), "townhall")
+			reserved.append(plaza.grow(120))
+			var fpos := [Vector2(780, 320), Vector2(1680, 320), Vector2(780, 1160), Vector2(1680, 1160)]
+			for fp in fpos:
+				var fv: Vector2 = fp
+				_add_obstacle(Rect2(fv, Vector2(120, 120)), Color(0.72, 0.7, 0.66), "fountain")
+			var umbrellas := [Color(0.85, 0.2, 0.2), Color(0.95, 0.95, 0.9), Color(0.2, 0.5, 0.3), Color(0.9, 0.7, 0.2)]
+			for i in 16:
+				_try_add(Rect2(rng.randf_range(450, w - 260), rng.randf_range(230, h - 240), 46, 46), umbrellas[rng.randi() % umbrellas.size()], "cafe")
+		"odesa":
+			ground_color = Color(0.58, 0.6, 0.52)
+			shore = h - 230.0
+			water.append(Rect2(0, shore, w, h - shore))
+			_add_ship(1480, shore + 22, 860, 170, Color(0.92, 0.92, 0.94), "ОДЕССА")
+			plaza = Rect2(1000, 300, 400, 800)
+			reserved.append(plaza.grow(30))
+			_add_obstacle(Rect2(1160, 150, 80, 80), Color(0.55, 0.55, 0.58), "monument")
+			var stone := Color(0.78, 0.75, 0.68)
+			for seg in [[300.0, 520.0], [600.0, 820.0], [900.0, 1100.0]]:
+				var s0: float = seg[0]
+				var s1: float = seg[1]
+				_add_obstacle(Rect2(978, s0, 22, s1 - s0), stone, "wall")
+				_add_obstacle(Rect2(1400, s0, 22, s1 - s0), stone, "wall")
+			_add_obstacle(Rect2(480, shore - 240, 380, 150), Color(0.88, 0.88, 0.9), "building")
+			var tx := 80.0
+			while tx < w - 60:
+				if absf(tx - 1200.0) > 160.0:
+					_try_add(Rect2(tx, 40, 60, 60), Color(0.25, 0.45, 0.22), "tree")
+				tx += 210.0
+			for i in 26:
+				_try_add(Rect2(rng.randf_range(450, w - 150), rng.randf_range(280, shore - 330), 66, 66), Color(0.25, 0.45, 0.22), "tree")
+		"kharkiv":
+			ground_color = Color(0.6, 0.6, 0.6)
+			var gx := 480.0
+			for bwv in [380.0, 460.0, 380.0, 300.0]:
+				var bw2: float = bwv
+				_add_obstacle(Rect2(gx, 0, bw2, rng.randf_range(260, 330)), Color(0.8, 0.8, 0.78), "gosprom")
+				if gx + bw2 + 120.0 < w:
+					decor.append({"kind": "skybridge", "rect": Rect2(gx + bw2, 110, 120, 40)})
+				gx += bw2 + 120.0
+			plaza = Rect2(650, 470, 1500, 760)
+			var cars := [Color(0.8, 0.2, 0.2), Color(0.92, 0.92, 0.92), Color(0.2, 0.3, 0.65), Color(0.15, 0.15, 0.15)]
+			for i in 8:
+				_try_add(Rect2(rng.randf_range(450, w - 200), rng.randf_range(1390, h - 90), 110, 52), cars[rng.randi() % cars.size()], "car")
+			var tx := 700.0
+			while tx < w - 200:
+				_try_add(Rect2(tx, 400, 66, 66), Color(0.25, 0.45, 0.22), "tree")
+				_try_add(Rect2(tx, 1250, 66, 66), Color(0.25, 0.45, 0.22), "tree")
+				tx += 200.0
+			for i in 6:
+				_try_add(Rect2(rng.randf_range(700, w - 250), rng.randf_range(560, 1100), 120, 80), Color(0.25, 0.5, 0.75), "kiosk")
+		"kamianets":
+			ground_color = Color(0.4, 0.52, 0.32)
+			water.append(Rect2(620, 0, 160, 760))
+			water.append(Rect2(620, 880, 160, h - 880))
+			decor.append({"kind": "bridge", "rect": Rect2(600, 760, 200, 120)})
+			reserved.append(Rect2(380, 720, 760, 200))
+			for i in 16:
+				var left_bank := rng.randf() < 0.5
+				var rx := rng.randf_range(440, 505) if left_bank else rng.randf_range(825, 880)
+				_try_add(Rect2(rx, rng.randf_range(40, h - 120), rng.randf_range(50, 70), rng.randf_range(50, 90)), Color(0.56, 0.54, 0.5), "rock")
+			var wall := Color(0.7, 0.62, 0.5)
+			var l := 1150.0
+			var t := 300.0
+			var r_edge := 2250.0
+			var b := 1300.0
+			var th := 50.0
+			_add_obstacle(Rect2(l, t, r_edge - l, th), wall, "wall")
+			_add_obstacle(Rect2(l, b, r_edge - l, th), wall, "wall")
+			_add_obstacle(Rect2(l, t, th, 440), wall, "wall")
+			_add_obstacle(Rect2(l, 900, th, b - 900 + th), wall, "wall")
+			_add_obstacle(Rect2(r_edge - th, t, th, b - t + th), wall, "wall")
+			var mid := (l + r_edge) / 2.0
+			for tp in [Vector2(l, t), Vector2(r_edge, t), Vector2(l, b), Vector2(r_edge, b), Vector2(mid, t), Vector2(mid, b + th)]:
+				var tv: Vector2 = tp
+				_add_obstacle(Rect2(tv - Vector2(70, 70), Vector2(140, 140)), wall, "round_tower")
+			plaza = Rect2(l + th, t + th, r_edge - l - 2 * th, b - t - th)
+			_add_obstacle(Rect2(1750, 520, 240, 150), Color(0.85, 0.8, 0.7), "building")
+			for i in 8:
+				_try_add(Rect2(rng.randf_range(l + 150, r_edge - 250), rng.randf_range(t + 150, b - 160), rng.randf_range(60, 120), rng.randf_range(50, 100)), Color(0.6, 0.55, 0.46), "ruin")
+		"bukovel":
+			ground_color = Color(0.9, 0.93, 0.97)
+			water.append(Rect2(1750, 120, 480, 300))
+			for k in 7:
+				var pv := Vector2(560, 1350) + Vector2(200, -130) * k
+				_try_add(Rect2(pv - Vector2(16, 16), Vector2(32, 32)), Color(0.4, 0.4, 0.42), "pole")
+			decor.append({"kind": "lift", "a": Vector2(560, 1350), "b": Vector2(560, 1350) + Vector2(200, -130) * 6})
+			for i in 7:
+				_try_add(Rect2(rng.randf_range(500, w - 300), rng.randf_range(1100, h - 170), 160, 120), Color(0.52, 0.34, 0.2), "chalet")
+			for i in 34:
+				_try_add(Rect2(rng.randf_range(450, w - 120), rng.randf_range(80, h - 120), 64, 64), Color(0.12, 0.32, 0.2), "pine")
 
 	for o in obstacles:
 		if o.has("poly"):
@@ -205,6 +330,13 @@ func _build_map() -> void:
 	_add_static(Rect2(-100, 0, 100, h), LAYER_WALL)
 	_add_static(Rect2(w, 0, 100, h), LAYER_WALL)
 	queue_redraw()
+
+
+func _add_ship(sx: float, sy: float, sw: float, sh: float, color: Color, ship_name: String) -> void:
+	var hull := PackedVector2Array([
+		Vector2(sx, sy), Vector2(sx + sw - 170, sy), Vector2(sx + sw, sy + sh / 2.0),
+		Vector2(sx + sw - 170, sy + sh), Vector2(sx, sy + sh)])
+	obstacles.append({"rect": Rect2(sx, sy, sw, sh), "color": color, "kind": "ship", "poly": hull, "name": ship_name})
 
 
 func _add_obstacle(r: Rect2, color: Color, kind: String = "block") -> void:
@@ -346,6 +478,76 @@ func _draw() -> void:
 			draw_arc(plaza.get_center(), 120.0, 0.0, TAU, 48, Color(0.5, 0.48, 0.44), 10.0)
 			draw_rect(plaza, Color(0.45, 0.42, 0.36), false, 8.0)
 			draw_string(font, plaza.position + Vector2(140, -18), "ПЛОЩАДЬ КРЕПОСТИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.3))
+		"maidan":
+			draw_rect(Rect2(0, 150, MAP_SIZE.x, 200), Color(0.28, 0.28, 0.3))
+			draw_rect(Rect2(0, 144, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
+			draw_rect(Rect2(0, 348, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
+			var dx := 0.0
+			while dx < MAP_SIZE.x:
+				draw_rect(Rect2(dx, 245, 60, 10), Color(0.92, 0.92, 0.85))
+				dx += 120.0
+			var pc := plaza.get_center()
+			draw_circle(pc, 250.0, Color(0.7, 0.68, 0.64))
+			for rr in [90.0, 150.0, 210.0, 250.0]:
+				draw_arc(pc, rr, 0.0, TAU, 64, Color(0.55, 0.53, 0.5), 4.0)
+			draw_string(font, Vector2(60, 330), "КРЕЩАТИК", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.25))
+			draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 330, MAP_SIZE.y - 50), "МАЙДАН НЕЗАВИСИМОСТИ", HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color(1, 1, 1, 0.3))
+		"lviv":
+			var cx := 0.0
+			while cx < MAP_SIZE.x:
+				draw_line(Vector2(cx, 0), Vector2(cx, MAP_SIZE.y), ground_color.darkened(0.1), 1.0)
+				cx += 33.0
+			var cy := 0.0
+			while cy < MAP_SIZE.y:
+				draw_line(Vector2(0, cy), Vector2(MAP_SIZE.x, cy), ground_color.darkened(0.1), 1.0)
+				cy += 33.0
+			for ry in [212.0, 234.0, 1366.0, 1388.0]:
+				draw_line(Vector2(0, ry), Vector2(MAP_SIZE.x - 190, ry), Color(0.35, 0.33, 0.32), 4.0)
+			draw_string(font, Vector2(470, 300), "ПЛОЩАДЬ РЫНОК", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, 0.3))
+		"odesa":
+			draw_rect(Rect2(0, 0, MAP_SIZE.x, 280), Color(0.7, 0.68, 0.62))
+			draw_rect(plaza, Color(0.8, 0.77, 0.7))
+			var sy := plaza.position.y
+			while sy < plaza.end.y:
+				draw_line(Vector2(plaza.position.x, sy), Vector2(plaza.end.x, sy), Color(0.6, 0.57, 0.5), 2.0)
+				sy += 14.0
+			for ly in [520.0, 820.0]:
+				draw_rect(Rect2(plaza.position.x, ly, plaza.size.x, 80), Color(0.84, 0.82, 0.76))
+			draw_rect(Rect2(0, shore - 80, MAP_SIZE.x, 80), Color(0.32, 0.32, 0.34))
+			draw_string(font, Vector2(1440, 700), "ПОТЁМКИНСКАЯ", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1, 0.35))
+			draw_string(font, Vector2(1440, 742), "ЛЕСТНИЦА", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1, 0.35))
+			draw_string(font, Vector2(500, 200), "ПРИМОРСКИЙ БУЛЬВАР", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0, 0, 0, 0.25))
+		"kharkiv":
+			var pts := PackedVector2Array()
+			var pcen := plaza.get_center()
+			for i in 48:
+				var a := TAU * i / 48.0
+				pts.append(pcen + Vector2(cos(a) * plaza.size.x / 2.0, sin(a) * plaza.size.y / 2.0))
+			draw_colored_polygon(pts, Color(0.68, 0.67, 0.64))
+			for lawn in [Rect2(800, 620, 500, 200), Rect2(1500, 620, 500, 200), Rect2(800, 880, 500, 200), Rect2(1500, 880, 500, 200)]:
+				var lr: Rect2 = lawn
+				draw_rect(lr, Color(0.35, 0.55, 0.3))
+				draw_rect(lr, Color(0.28, 0.45, 0.25), false, 3.0)
+			draw_rect(Rect2(0, 1360, MAP_SIZE.x, 240), Color(0.28, 0.28, 0.3))
+			draw_rect(Rect2(0, 1354, MAP_SIZE.x, 8), Color(0.78, 0.78, 0.75))
+			draw_string(font, Vector2(MAP_SIZE.x / 2.0 - 230, 860), "ПЛОЩАДЬ СВОБОДЫ", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.35))
+			draw_string(font, Vector2(500, 380), "ГОСПРОМ", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0, 0, 0, 0.3))
+		"kamianets":
+			draw_rect(Rect2(585, 0, 40, MAP_SIZE.y), Color(0.45, 0.42, 0.38))
+			draw_rect(Rect2(775, 0, 40, MAP_SIZE.y), Color(0.45, 0.42, 0.38))
+			draw_rect(Rect2(800, 775, 360, 90), Color(0.58, 0.5, 0.38))
+			draw_rect(Rect2(380, 775, 240, 90), Color(0.58, 0.5, 0.38))
+			draw_rect(plaza, Color(0.5, 0.56, 0.38))
+			draw_string(font, Vector2(1250, 1500), "КАМЕНЕЦ-ПОДОЛЬСКИЙ", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 1, 1, 0.3))
+			draw_string(font, Vector2(640, 60), "СМОТРИЧ", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.5))
+		"bukovel":
+			var piste := PackedVector2Array([Vector2(300, 1600), Vector2(700, 1600), Vector2(2000, 300), Vector2(1700, 300)])
+			draw_colored_polygon(piste, Color(0.97, 0.98, 1.0))
+			var sx2 := 0.0
+			while sx2 < MAP_SIZE.x:
+				draw_line(Vector2(sx2, 0), Vector2(sx2 + 160, MAP_SIZE.y), Color(0.85, 0.88, 0.93), 2.0)
+				sx2 += 140.0
+			draw_string(font, Vector2(150, 160), "БУКОВЕЛЬ", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(0.3, 0.4, 0.55, 0.45))
 
 	for wr in water:
 		var r: Rect2 = wr
@@ -369,6 +571,8 @@ func _draw() -> void:
 	for d in decor:
 		if d["kind"] == "boat":
 			_draw_boat(d["pos"])
+		elif d["kind"] == "bridge":
+			_draw_bridge(d["rect"])
 
 	for o in obstacles:
 		_draw_obstacle(o)
@@ -376,6 +580,12 @@ func _draw() -> void:
 	for d in decor:
 		if d["kind"] == "crane":
 			_draw_crane(d["pos"])
+		elif d["kind"] == "skybridge":
+			var sbr: Rect2 = d["rect"]
+			draw_rect(sbr, Color(0.72, 0.72, 0.7))
+			draw_rect(sbr, Color(0.45, 0.45, 0.45), false, 3.0)
+		elif d["kind"] == "lift":
+			_draw_lift(d["a"], d["b"])
 
 
 func _shadow(r: Rect2) -> void:
@@ -502,6 +712,107 @@ func _draw_obstacle(o: Dictionary) -> void:
 			draw_line(r.position, r.end, c.darkened(0.35), 3.0)
 			draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), c.darkened(0.35), 3.0)
 			draw_rect(r, c.darkened(0.45), false, 3.0)
+		"column":
+			var ctr := r.get_center()
+			draw_line(ctr, ctr + Vector2(170, 120), Color(0, 0, 0, 0.2), 26.0)
+			draw_rect(r, c.darkened(0.15))
+			draw_rect(r.grow(-8), c)
+			draw_circle(ctr, r.size.x * 0.32, Color(0.97, 0.97, 0.95))
+			draw_arc(ctr, r.size.x * 0.32, 0.0, TAU, 32, Color(0.6, 0.6, 0.6), 2.0)
+			draw_line(ctr + Vector2(-26, 0), ctr + Vector2(26, 0), Color(0.95, 0.78, 0.2), 6.0)
+			draw_circle(ctr, 11.0, Color(1.0, 0.82, 0.2))
+			draw_circle(ctr + Vector2(-3, -3), 4.0, Color(1.0, 0.95, 0.6))
+			draw_string(font, r.position + Vector2(-40, r.size.y + 26), "МОНУМЕНТ", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.6))
+		"fountain":
+			var ctr := r.get_center()
+			var rad := r.size.x / 2.0
+			draw_circle(ctr + Vector2(6, 8), rad, Color(0, 0, 0, 0.2))
+			draw_circle(ctr, rad, c.darkened(0.15))
+			draw_circle(ctr, rad - 9.0, Color(0.3, 0.55, 0.75))
+			draw_arc(ctr, rad * 0.55, 0.0, TAU, 32, Color(0.6, 0.8, 0.95, 0.8), 3.0)
+			draw_circle(ctr, rad * 0.22, c)
+			draw_circle(ctr, rad * 0.1, Color(0.85, 0.93, 1.0))
+		"dome":
+			var ctr := r.get_center()
+			var rad := r.size.x / 2.0
+			draw_circle(ctr + Vector2(8, 10), rad, Color(0, 0, 0, 0.22))
+			draw_circle(ctr, rad, c)
+			for k in 8:
+				var a := TAU * k / 8.0
+				draw_line(ctr, ctr + Vector2.from_angle(a) * rad, c.darkened(0.3), 2.0)
+			draw_arc(ctr, rad * 0.6, 0.0, TAU, 32, c.darkened(0.3), 2.0)
+			draw_arc(ctr, rad, 0.0, TAU, 40, c.darkened(0.45), 3.0)
+			draw_circle(ctr + Vector2(-rad * 0.35, -rad * 0.35), rad * 0.18, Color(1, 1, 1, 0.6))
+		"townhall":
+			_shadow(r)
+			draw_rect(r, c)
+			draw_rect(r.grow(-22), Color(0.62, 0.28, 0.2))
+			var ctr := r.get_center()
+			draw_rect(Rect2(ctr - Vector2(70, 70), Vector2(140, 140)), Color(0.88, 0.84, 0.72))
+			draw_rect(Rect2(ctr - Vector2(70, 70), Vector2(140, 140)), Color(0.5, 0.45, 0.38), false, 3.0)
+			draw_circle(ctr, 48.0, Color(0.3, 0.55, 0.45))
+			draw_circle(ctr, 30.0, Color(0.38, 0.65, 0.52))
+			draw_circle(ctr, 10.0, Color(0.95, 0.8, 0.3))
+			draw_rect(r, c.darkened(0.4), false, 4.0)
+			draw_string(font, r.position + Vector2(r.size.x / 2.0 - 60, r.size.y + 34), "РАТУША", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 1, 1, 0.7))
+		"cafe":
+			var ctr := r.get_center()
+			var rad := r.size.x * 0.6
+			draw_circle(ctr + Vector2(5, 7), rad, Color(0, 0, 0, 0.22))
+			draw_circle(ctr, rad, c)
+			for k in 6:
+				draw_line(ctr, ctr + Vector2.from_angle(TAU * k / 6.0) * rad, c.darkened(0.25), 2.0)
+			draw_circle(ctr, 4.0, c.darkened(0.4))
+		"gosprom":
+			_shadow(r)
+			draw_rect(r, c)
+			var wy := r.position.y + 14.0
+			while wy < r.end.y - 14.0:
+				var wx := r.position.x + 14.0
+				while wx < r.end.x - 20.0:
+					draw_rect(Rect2(wx, wy, 14, 8), Color(0.35, 0.42, 0.5))
+					wx += 24.0
+				wy += 20.0
+			draw_rect(r, c.darkened(0.4), false, 4.0)
+		"rock":
+			var ctr := r.get_center()
+			var s := minf(r.size.x, r.size.y)
+			draw_circle(ctr + Vector2(6, 8), s * 0.55, Color(0, 0, 0, 0.25))
+			draw_circle(ctr, s * 0.55, c.darkened(0.2))
+			draw_circle(ctr + Vector2(-s * 0.15, -s * 0.12), s * 0.4, c)
+			draw_circle(ctr + Vector2(s * 0.2, s * 0.1), s * 0.3, c.lightened(0.1))
+		"round_tower":
+			var ctr := r.get_center()
+			var rad := r.size.x / 2.0
+			draw_circle(ctr + Vector2(8, 10), rad, Color(0, 0, 0, 0.25))
+			draw_circle(ctr, rad, c.darkened(0.2))
+			draw_circle(ctr, rad - 10.0, Color(0.62, 0.25, 0.18))
+			for k in 12:
+				draw_line(ctr, ctr + Vector2.from_angle(TAU * k / 12.0) * (rad - 10.0), Color(0.48, 0.18, 0.13), 2.0)
+			draw_circle(ctr, 8.0, Color(0.3, 0.12, 0.1))
+		"pine":
+			var ctr := r.get_center()
+			var rad := r.size.x * 0.6
+			draw_circle(ctr + Vector2(9, 11), rad, Color(0.3, 0.35, 0.45, 0.25))
+			for k in 8:
+				var a := TAU * k / 8.0
+				draw_circle(ctr + Vector2.from_angle(a) * rad * 0.55, rad * 0.45, c)
+			draw_circle(ctr, rad * 0.6, c.lightened(0.08))
+			draw_circle(ctr + Vector2(-rad * 0.3, -rad * 0.3), rad * 0.22, Color(0.95, 0.97, 1.0))
+			draw_circle(ctr + Vector2(rad * 0.35, rad * 0.1), rad * 0.15, Color(0.95, 0.97, 1.0))
+		"chalet":
+			_shadow(r)
+			var half := r.size.y / 2.0
+			draw_rect(Rect2(r.position, Vector2(r.size.x, half)), c)
+			draw_rect(Rect2(r.position + Vector2(0, half), Vector2(r.size.x, half)), c.darkened(0.2))
+			draw_rect(Rect2(r.position + Vector2(8, 4), Vector2(r.size.x * 0.5, half * 0.6)), Color(0.96, 0.97, 1.0))
+			draw_line(Vector2(r.position.x, r.position.y + half), Vector2(r.end.x, r.position.y + half), c.darkened(0.45), 4.0)
+			draw_rect(Rect2(r.end.x - 34, r.position.y + 10, 16, 16), Color(0.4, 0.38, 0.36))
+			draw_rect(r, c.darkened(0.5), false, 3.0)
+		"pole":
+			draw_circle(r.get_center() + Vector2(4, 6), r.size.x * 0.5, Color(0, 0, 0, 0.25))
+			draw_rect(r, c)
+			draw_circle(r.get_center(), r.size.x * 0.3, c.lightened(0.3))
 		"ship":
 			_draw_ship(o)
 		_:
@@ -553,7 +864,26 @@ func _draw_ship(o: Dictionary) -> void:
 	var outline := hull.duplicate()
 	outline.append(hull[0])
 	draw_polyline(outline, c.darkened(0.45), 4.0)
-	draw_string(ThemeDB.fallback_font, Vector2(sx + sw - 330, sy + sh - 2), "ИЗМАИЛ", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(sx + sw - 330, sy + sh - 2), String(o.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9) if c.get_luminance() < 0.6 else Color(0.1, 0.15, 0.3))
+
+
+func _draw_bridge(r: Rect2) -> void:
+	draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.3))
+	draw_rect(r, Color(0.66, 0.6, 0.5))
+	var x := r.position.x
+	while x < r.end.x:
+		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(0.55, 0.5, 0.42), 2.0)
+		x += 20.0
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 10)), Color(0.5, 0.45, 0.38))
+	draw_rect(Rect2(r.position.x, r.end.y - 10, r.size.x, 10), Color(0.5, 0.45, 0.38))
+
+
+func _draw_lift(a: Vector2, b: Vector2) -> void:
+	draw_line(a + Vector2(-8, 0), b + Vector2(-8, 0), Color(0.2, 0.2, 0.22), 3.0)
+	draw_line(a + Vector2(8, 0), b + Vector2(8, 0), Color(0.2, 0.2, 0.22), 3.0)
+	for k in 14:
+		var p := a.lerp(b, (k + 0.5) / 14.0) + Vector2(-8 if k % 2 == 0 else 8, 0)
+		draw_rect(Rect2(p - Vector2(12, 8), Vector2(24, 16)), Color(0.85, 0.2, 0.2))
 
 
 func _draw_boat(pos: Vector2) -> void:
@@ -603,7 +933,7 @@ func _spawn_enemy(kind: String) -> void:
 	var e = EnemyScript.new()
 	e.battle = self
 	e.kind = kind
-	e.hp_mult = 1.0 + 0.12 * mission_index
+	e.hp_mult = 1.0 + 0.09 * mission_index
 	e.position = _free_point(650.0)
 	world.add_child(e)
 	enemies_alive += 1

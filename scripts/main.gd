@@ -9,9 +9,12 @@ extends Node
 ##   -- --overview         показать всю карту
 ##   -- --super-at=SEC     включить суперспособность через SEC секунд
 ##   -- --hero=ID          выбрать героя
+##   -- --give-all         выдать все предметы (для показа)
+##   -- --equip=A,B        надеть предметы на выбранного героя
 ##   -- --demo             дать монеты и кристаллы для показа
 ##   -- --shot=PATH --delay=SEC   сделать скриншот через SEC секунд и выйти
 
+const D := preload("res://scripts/data.gd")
 const MenuScreen := preload("res://scripts/menu.gd")
 const ShopScreen := preload("res://scripts/shop.gd")
 const BattleScreen := preload("res://scripts/battle.gd")
@@ -44,6 +47,15 @@ func _ready() -> void:
 			super_at = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--hero="):
 			Game.select_hero(arg.get_slice("=", 1))
+		elif arg == "--give-all":
+			for id in D.ITEMS:
+				if not (id in Game.owned()):
+					Game.owned().append(id)
+			Game.save_game()
+		elif arg.begins_with("--equip="):
+			for id in arg.get_slice("=", 1).split(","):
+				if not Game.is_equipped(id):
+					Game.toggle_equip(id)
 		elif arg == "--demo":
 			Game.add_coins(400)
 			Game.add_crystals(600)

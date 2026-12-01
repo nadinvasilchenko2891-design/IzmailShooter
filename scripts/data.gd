@@ -92,11 +92,65 @@ const MISSIONS := [
 	{
 		"id": "fortress",
 		"name": "Измаильская крепость",
-		"desc": "Финал. Главарь террористов засел в крепости. Возьмите её штурмом.",
+		"desc": "Главарь террористов засел в крепости. Возьмите её штурмом.",
 		"theme": "fortress",
 		"waves": [[8, 3], [9, 4], [10, 5], [6, 3, 1]],
 		"reward": 200,
 		"crystals": 15,
+	},
+	{
+		"id": "kyiv",
+		"name": "Киев: Майдан Независимости",
+		"desc": "Террористы захватили главную площадь страны. Освободите Майдан и Крещатик.",
+		"theme": "maidan",
+		"waves": [[8, 3], [9, 4], [10, 4], [10, 5]],
+		"reward": 220,
+		"crystals": 10,
+	},
+	{
+		"id": "lviv",
+		"name": "Львов: площадь Рынок",
+		"desc": "Враг окружил ратушу. Бой среди фонтанов, кафе и старинных домов.",
+		"theme": "lviv",
+		"waves": [[9, 3], [10, 4], [10, 5], [11, 5]],
+		"reward": 240,
+		"crystals": 10,
+	},
+	{
+		"id": "odesa",
+		"name": "Одесса: Потёмкинская лестница",
+		"desc": "От памятника Дюку вниз по лестнице к морскому вокзалу. Не дайте врагу уйти морем.",
+		"theme": "odesa",
+		"waves": [[9, 4], [10, 5], [11, 5], [12, 5]],
+		"reward": 260,
+		"crystals": 10,
+	},
+	{
+		"id": "kharkiv",
+		"name": "Харьков: площадь Свободы",
+		"desc": "Огромная площадь у Госпрома. Укрытий мало — двигайтесь быстро.",
+		"theme": "kharkiv",
+		"waves": [[10, 4], [11, 5], [12, 6], [12, 6]],
+		"reward": 280,
+		"crystals": 10,
+	},
+	{
+		"id": "kamianets",
+		"name": "Каменец-Подольская крепость",
+		"desc": "Перейдите мост через каньон и возьмите старинную крепость с круглыми башнями.",
+		"theme": "kamianets",
+		"waves": [[10, 5], [12, 5], [12, 6], [13, 6]],
+		"reward": 300,
+		"crystals": 15,
+	},
+	{
+		"id": "bukovel",
+		"name": "Карпаты: Буковель",
+		"desc": "Финал. Главари террористов прячутся в горах среди елей и шале.",
+		"theme": "bukovel",
+		"waves": [[10, 5], [12, 6], [13, 6], [8, 4, 2]],
+		"reward": 400,
+		"crystals": 20,
 	},
 ]
 
@@ -132,7 +186,31 @@ const ITEMS := {
 	"w_neon": {"name": "Оружие: Неон", "type": "weapon", "rarity": "epic", "color": Color(0.2, 1.0, 0.8)},
 	"w_fortress": {"name": "Оружие: Крепость", "type": "weapon", "rarity": "epic", "color": Color(0.68, 0.56, 0.4)},
 	"w_gold": {"name": "Оружие: Золото Измаила", "type": "weapon", "rarity": "legendary", "color": Color(1.0, 0.82, 0.1)},
+	# Оружие (меняет урон, скорострельность и дальность героя)
+	"g_akm": {"name": "АКМ", "type": "gun", "rarity": "common", "color": Color(0.38, 0.24, 0.12),
+		"stats": {"name": "АКМ", "kind": "rifle", "damage": 17.0, "rate": 0.13, "bullet_speed": 950.0, "spread": 0.08, "pellets": 1, "range": 650.0}},
+	"g_saiga": {"name": "Сайга-12", "type": "gun", "rarity": "common", "color": Color(0.15, 0.15, 0.16),
+		"stats": {"name": "Сайга-12", "kind": "shotgun", "damage": 13.0, "rate": 0.5, "bullet_speed": 850.0, "spread": 0.3, "pellets": 7, "range": 430.0}},
+	"g_ak74": {"name": "АК-74М", "type": "gun", "rarity": "rare", "color": Color(0.13, 0.13, 0.14),
+		"stats": {"name": "АК-74М", "kind": "rifle", "damage": 18.0, "rate": 0.1, "bullet_speed": 1000.0, "spread": 0.06, "pellets": 1, "range": 680.0}},
+	"g_svd": {"name": "СВД", "type": "gun", "rarity": "rare", "color": Color(0.36, 0.22, 0.12),
+		"stats": {"name": "СВД", "kind": "sniper", "damage": 90.0, "rate": 0.75, "bullet_speed": 1800.0, "spread": 0.0, "pellets": 1, "range": 1150.0}},
+	"g_m4": {"name": "M4A1", "type": "gun", "rarity": "epic", "color": Color(0.2, 0.2, 0.18),
+		"stats": {"name": "M4A1", "kind": "rifle", "damage": 21.0, "rate": 0.085, "bullet_speed": 1050.0, "spread": 0.045, "pellets": 1, "range": 720.0}},
+	"g_rpk": {"name": "РПК", "type": "gun", "rarity": "epic", "color": Color(0.3, 0.2, 0.12),
+		"stats": {"name": "РПК", "kind": "mg", "damage": 17.0, "rate": 0.07, "bullet_speed": 950.0, "spread": 0.1, "pellets": 1, "range": 650.0}},
+	"g_barrett": {"name": "Barrett M82", "type": "gun", "rarity": "legendary", "color": Color(0.25, 0.25, 0.22),
+		"stats": {"name": "Barrett M82", "kind": "sniper", "damage": 190.0, "rate": 1.0, "bullet_speed": 2200.0, "spread": 0.0, "pellets": 1, "range": 1400.0}},
+	"g_pkm": {"name": "ПКМ", "type": "gun", "rarity": "legendary", "color": Color(0.12, 0.12, 0.12),
+		"stats": {"name": "ПКМ", "kind": "mg", "damage": 24.0, "rate": 0.065, "bullet_speed": 1000.0, "spread": 0.07, "pellets": 1, "range": 700.0}},
+	# Броня (добавляет здоровье и уменьшает урон)
+	"a_class1": {"name": "Бронежилет 1 класса", "type": "armor", "rarity": "common", "color": Color(0.36, 0.38, 0.3), "hp": 20, "defense": 0.05},
+	"a_class2": {"name": "Бронежилет 2 класса", "type": "armor", "rarity": "rare", "color": Color(0.25, 0.3, 0.38), "hp": 40, "defense": 0.1},
+	"a_class4": {"name": "Бронежилет 4 класса + каска", "type": "armor", "rarity": "epic", "color": Color(0.15, 0.18, 0.15), "hp": 60, "defense": 0.18},
+	"a_assault": {"name": "Тяжёлый штурмовой комплект", "type": "armor", "rarity": "legendary", "color": Color(0.1, 0.1, 0.1), "hp": 100, "defense": 0.28},
 }
+
+const TYPE_NAMES := {"hero": "скин героя", "weapon": "скин оружия", "gun": "оружие", "armor": "броня"}
 
 const CASE_ORDER := ["basic", "elite", "legend"]
 ## odds — шанс выпадения редкости. Внутри редкости все предметы равновероятны.

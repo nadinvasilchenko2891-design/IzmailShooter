@@ -15,6 +15,7 @@ var max_hp := 100.0
 var hp := 100.0
 var speed := 250.0
 var radius := 22.0
+var defense := 0.0  # доля урона, которую гасит броня
 var body_color := Color.WHITE
 var gun_color := Color.GRAY
 
@@ -42,8 +43,10 @@ var jump_to := Vector2.ZERO
 
 func _ready() -> void:
 	hero = D.HEROES[hero_id]
-	weapon = hero["weapon"]
-	max_hp = float(hero["hp"])
+	weapon = Game.hero_weapon(hero_id)
+	var armor: Dictionary = Game.hero_armor(hero_id)
+	defense = float(armor["defense"])
+	max_hp = float(hero["hp"]) + float(armor["hp"])
 	hp = max_hp
 	speed = float(hero["speed"])
 	body_color = Game.hero_color(hero_id)
@@ -198,7 +201,7 @@ func _process_jump(delta: float) -> void:
 func take_damage(amount: float) -> void:
 	if dead or invuln > 0.0:
 		return
-	hp -= amount
+	hp -= amount * (1.0 - defense)
 	hurt_flash = 0.12
 	since_hit = 0.0
 	if hp <= 0.0:

@@ -8,7 +8,22 @@
         "Izmail river station",
         "Ізмаїл набережна"
       ],
-      "ground": "urban"
+      "ground": "urban",
+      "ships": [
+        {
+          "x_m": -78,
+          "y_m": -40,
+          "len_m": 80,
+          "w_m": 14,
+          "angle": -45,
+          "name": "ДУНАЙ",
+          "color": [
+            0.95,
+            0.95,
+            0.97
+          ]
+        }
+      ]
     },
     {
       "id": "market",

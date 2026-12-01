@@ -74,16 +74,15 @@ def geocode(queries):
 
 def overpass(s, w, n, e):
     bb = f"{s},{w},{n},{e}"
-    q = f"""[out:json][timeout:170];
+    q = f"""[out:json][timeout:90];
 (
   way["building"]({bb}); relation["building"]({bb});
   way["highway"]({bb});
   way["railway"~"^(tram|rail|light_rail|narrow_gauge)$"]({bb});
   way["natural"~"^(water|wood|scrub|beach|sand|bare_rock|grassland|heath|coastline)$"]({bb});
-  relation["natural"~"^(water|wood)$"]({bb});
-  way["waterway"~"^(riverbank|dock)$"]({bb}); relation["waterway"="riverbank"]({bb});
-  way["water"]({bb}); relation["water"]({bb});
-  way["landuse"]({bb}); relation["landuse"~"^(forest|grass|meadow|basin|reservoir)$"]({bb});
+  way["waterway"~"^(riverbank|dock)$"]({bb});
+  way["water"]({bb});
+  way["landuse"]({bb});
   way["leisure"~"^(park|garden|pitch|playground|marina|stadium)$"]({bb});
   relation["leisure"~"^(park|garden)$"]({bb});
   way["amenity"~"^(parking|fountain)$"]({bb});
@@ -101,18 +100,65 @@ def overpass(s, w, n, e):
   node["tourism"="artwork"]["name"]({bb});
 );
 out geom;"""
+    return op_query(q)
+
+
+def op_query(q, tries=4):
     last = None
-    for attempt in range(3):
+    for attempt in range(tries):
         for url in OVERPASS:
             try:
                 print("  Overpass:", url)
-                raw = http(url, urllib.parse.urlencode({"data": q}).encode())
+                raw = http(url, urllib.parse.urlencode({"data": q}).encode(), timeout=120)
                 return json.loads(raw)
             except Exception as ex:  # noqa
                 last = ex
                 print("   ошибка:", ex)
-                time.sleep(10)
+                time.sleep(15)
     raise SystemExit("Overpass недоступен: %s" % last)
+
+
+def water_relations(s, w, n, e):
+    """Большие реки/озёра-отношения: только линии внутри рамки (без скачивания всей реки)."""
+    bb = f"{s},{w},{n},{e}"
+    q = f"""[out:json][timeout:90];
+(
+  relation["natural"="water"]({bb});
+  relation["waterway"="riverbank"]({bb});
+  relation["water"]({bb});
+  relation["landuse"~"^(basin|reservoir)$"]({bb});
+);
+out geom({bb});"""
+    data = op_query(q)
+    lines = []
+    for el in data.get("elements", []):
+        for mem in el.get("members", []):
+            if mem.get("type") != "way":
+                continue
+            seq = []
+            for pt in mem.get("geometry") or []:
+                if pt is None:
+                    if len(seq) >= 2:
+                        lines.append(seq)
+                    seq = []
+                else:
+                    seq.append((pt["lon"], pt["lat"]))
+            if len(seq) >= 2:
+                lines.append(seq)
+    print("  отношений воды:", len(data.get("elements", [])), "отрезков:", len(lines))
+    return lines
+
+
+def is_water_at(lat, lon):
+    q = f"""[out:json][timeout:60];
+is_in({lat},{lon})->.a;
+(area.a["natural"="water"]; area.a["waterway"="riverbank"]; area.a["water"]; area.a["landuse"~"^(basin|reservoir)$"];);
+out ids;"""
+    try:
+        d = op_query(q, tries=2)
+        return len(d.get("elements", [])) > 0
+    except SystemExit:
+        return False
 
 
 def polys_of(g):
@@ -187,6 +233,8 @@ def build(m):
         return (xm + w_m / 2) * PX, (h_m / 2 - ym) * PX
 
     data = overpass(s, w, n, e)
+    time.sleep(2)
+    wr_lines = water_relations(s, w, n, e)
     print("  элементов OSM:", len(data.get("elements", [])))
     try:
         fc = osm2geojson.json2geojson(data)
@@ -315,6 +363,21 @@ def build(m):
                 for l in lns:
                     pistes += polys_of(l.buffer(15 * PX).intersection(clip))
                 continue
+
+    # Реки и озёра из отношений: режем рамку линиями берегов и спрашиваем, где вода
+    if wr_lines:
+        segs_px = [LineString([proj(x, y) for x, y in seq]) for seq in wr_lines]
+        segs_px = [l for l in segs_px if l.length > 0]
+        noded = unary_union([big.boundary] + [l.intersection(big) for l in segs_px])
+        cand = [p for p in polygonize(noded) if p.area > 50 * PX * PX]
+        print("  кусков для проверки на воду:", len(cand))
+        for p in cand[:24]:
+            rp = p.representative_point()
+            lon = (rp.x / PX - w_m / 2) / kx + lon0
+            lat = (h_m / 2 - rp.y / PX) / ky + lat0
+            if is_water_at(lat, lon):
+                water.append(p)
+            time.sleep(1)
 
     # Море по береговой линии: суша слева от линии, вода справа (в осях карты y вниз -> знак меняется)
     if coast:

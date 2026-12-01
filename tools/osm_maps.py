@@ -103,13 +103,13 @@ out geom;"""
     return op_query(q)
 
 
-def op_query(q, tries=4):
+def op_query(q, tries=3):
     last = None
     for attempt in range(tries):
         for url in OVERPASS:
             try:
                 print("  Overpass:", url)
-                raw = http(url, urllib.parse.urlencode({"data": q}).encode(), timeout=120)
+                raw = http(url, urllib.parse.urlencode({"data": q}).encode(), timeout=100)
                 return json.loads(raw)
             except Exception as ex:  # noqa
                 last = ex
@@ -371,7 +371,7 @@ def build(m):
         noded = unary_union([big.boundary] + [l.intersection(big) for l in segs_px])
         cand = [p for p in polygonize(noded) if p.area > 50 * PX * PX]
         print("  кусков для проверки на воду:", len(cand))
-        for p in cand[:24]:
+        for p in sorted(cand, key=lambda x: -x.area)[:10]:
             rp = p.representative_point()
             lon = (rp.x / PX - w_m / 2) / kx + lon0
             lat = (h_m / 2 - rp.y / PX) / ky + lat0

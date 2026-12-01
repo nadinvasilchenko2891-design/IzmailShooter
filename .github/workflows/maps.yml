@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "id карт через пробел (пусто — все)"
+        description: "id карт через запятую (пусто — все)"
         required: false
         default: ""
 
@@ -12,32 +12,69 @@ permissions:
   contents: write
 
 jobs:
-  maps:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        id: [embankment, market, suvorov, port, fortress, kyiv, lviv, odesa, kharkiv, kamianets, bukovel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Пропуск, если карта не выбрана
+        id: pick
+        run: |
+          ONLY="${{ github.event.inputs.only }}"
+          if [ -z "$ONLY" ] || echo ",$ONLY," | grep -q ",${{ matrix.id }},"; then echo "run=1" >> $GITHUB_OUTPUT; else echo "run=0" >> $GITHUB_OUTPUT; fi
+      - uses: actions/setup-python@v5
+        if: steps.pick.outputs.run == '1'
+        with:
+          python-version: "3.11"
+      - name: Сборка карты ${{ matrix.id }}
+        if: steps.pick.outputs.run == '1'
+        run: |
+          pip install -q shapely osm2geojson matplotlib
+          python tools/osm_maps.py ${{ matrix.id }}
+      - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.run == '1'
+        with:
+          name: map-${{ matrix.id }}
+          path: |
+            maps/${{ matrix.id }}.json
+            previews/${{ matrix.id }}.png
+
+  commit:
+    needs: map
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/download-artifact@v4
         with:
-          python-version: "3.11"
-      - name: Установка
-        run: pip install -q shapely osm2geojson matplotlib
-      - name: Сборка карт
-        run: python tools/osm_maps.py ${{ github.event.inputs.only }}
+          path: /tmp/art
       - name: Сохранить карты в main и превью в ветку map-previews
         run: |
+          mkdir -p maps /tmp/previews
+          find /tmp/art -name "*.json" -exec cp {} maps/ \;
+          find /tmp/art -name "*.png" -exec cp {} /tmp/previews/ \;
+          ls -la maps /tmp/previews
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          cp -r previews /tmp/previews
           git add maps
           if ! git diff --cached --quiet; then
             git commit -q -m "Карты из OpenStreetMap обновлены"
             git pull -q --rebase origin main
             git push -q origin HEAD:main
           fi
+          git fetch -q origin map-previews || true
           cd /tmp/previews
           git init -q -b map-previews
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q origin map-previews && git reset -q --soft origin/map-previews || true
           git add -A
-          git commit -q -m "Превью карт"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" map-previews
+          git commit -q -m "Превью карт" || true
+          git push -q origin HEAD:map-previews

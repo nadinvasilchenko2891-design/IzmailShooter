@@ -52,6 +52,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/; s/^version\/name=.*/version\/name=\"0.1.${{ github.run_number }}\"/" export_presets.cfg
+          grep "^version" export_presets.cfg
           mkdir -p build
           godot --headless --export-debug "Android" build/IzmailShooter.apk 2>&1 | tail -n 60
           ls -la build
